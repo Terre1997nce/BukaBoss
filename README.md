@@ -2,7 +2,13 @@
 
 **[Play BukaBoss in your browser](https://terre1997nce.github.io/BukaBoss/)**
 
-Start your career in Kuala Lumpur, earn your first RM 5,000 and decide whether to take another job or open a company. Interview staff, bid for projects, manage payroll and grow from a home office to a worldwide business.
+**Your boss just fired you. You’ve got RM 5,000. Cari kerja or buka company?**
+
+In BukaBoss, a Malaysian idle business game, your first contract could be a menu for a kopitiam. Your next big break could be a government tender. Interview three candidates, pick your team and decide how much to risk before payday. Can you grow from a desk at home to your own KL tower?
+
+[![Kopi rides through the shoplot during a viral campaign](assets/bukaboss-preview.jpg)](https://terre1997nce.github.io/BukaBoss/)
+
+[Download gameplay screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-3/BukaBoss-Share.zip)
 
 ## Quick start
 
@@ -10,9 +16,13 @@ Start your career in Kuala Lumpur, earn your first RM 5,000 and decide whether t
 - Follow Kopi the kitten from your first day at work to your very own tower. Kopi suggests which upgrade saves the most time.
 - Start with small contracts. Check the chance of success, possible loss and time to delivery before signing.
 - Hire a manager to run projects, an HR manager to recruit staff, a CFO to manage loans and a CEO to improve bids and referrals.
-- Sell a successful company for permanent perks on your next run.
+- Earn six automatic milestone bonuses and watch for business events after three project results. New prices apply for the next two signings.
+- Sell for prestige and choose one focus for the next company. Cut losses, speed up projects or earn more on Bold wins.
+- Hear Kopi Break after the first interaction. The speaker mutes everything. Settings lets you turn off just the music or reduce motion.
 
 ## Try a sample company
+
+Try [Kopi goes viral](https://terre1997nce.github.io/BukaBoss/#review-events) or [a sample company sale](https://terre1997nce.github.io/BukaBoss/#review-sale).
 
 Explore [HR hiring](https://terre1997nce.github.io/BukaBoss/#review-hr), [executive decisions](https://terre1997nce.github.io/BukaBoss/#review-executives) or [worldwide offices](https://terre1997nce.github.io/BukaBoss/#review). Sample companies use a separate preview. Choose **Exit preview** to return to your career.
 
@@ -20,6 +30,6 @@ Explore [HR hiring](https://terre1997nce.github.io/BukaBoss/#review-hr), [execut
 
 The game saves in the current browser profile on this device. Use the same browser and address to continue. Up to eight hours of progress can accrue while away.
 
-For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-2/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
+For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-3/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
 
 The salary deductions and borrowing rates are simplified game mechanics. The game includes the Fredoka and Nunito fonts. Their licenses are in [assets/fonts](assets/fonts).

@@ -16,6 +16,20 @@ const Game = (() => {
       desc:'Bring back one employee from your last sale per company. No salary or contributions.' }
   ];
   const newLegacy = () => ({ unlocked: [], history: [], alumni: [], best: 0, credit: 0 });
+  const focuses = [
+    {id:'steady',icon:'coins',name:'Safety first',desc:'15% smaller losses'},
+    {id:'swift',icon:'bolt',name:'Fast delivery',desc:'+12% project speed'},
+    {id:'bold',icon:'rocket',name:'Big bets',desc:'12% more on Bold wins'}
+  ];
+  const focusOf = id => focuses.find(f=>f.id===id);
+  // A founder with stars from an earlier version may choose once before the next sale.
+  function chooseFocus(s,id) {
+    const focus=focusOf(id);
+    if (!focus || !working(s) || !s.stars || focusOf(s.legacy.focus)) return false;
+    s.legacy.focus=id;
+    log(s,focus.name+' · '+focus.desc+' in-house.','win');
+    return true;
+  }
   const has = (s, id) => s.legacy.unlocked.includes(id);
   const available = s => Math.max(0,s.stars + (s.legacy.credit||0) + (s.legacy.bidPoints||0) - legacies.reduce((n, p) => n + (has(s, p.id) ? p.cost : 0), 0));
   const bidReward = s => Number(s.accounts?.boldWins>=5 && s.accounts?.boldNet>0);
@@ -86,6 +100,59 @@ const Game = (() => {
   ];
   const regions = jobs.flatMap((j, i) => j.city ? [i] : []);
   const worldLevel = offices.length - 1;
+  const goals = [
+    {id:'win',icon:'coffee',name:'Win a project',reward:150,met:s=>s.won>0},
+    {id:'hire',icon:'admin',name:'Hire your first employee',reward:200,met:s=>s.people.some(p=>!p.partner)},
+    {id:'five',icon:'star',name:'Win 5 projects',reward:500,met:s=>s.won>=5},
+    {id:'cash',icon:'coins',name:'Hold RM 100,000 after debt',reward:2500,met:s=>round(s.cash-outstanding(s))>=100000},
+    {id:'tower',icon:'building',name:'Own Menara BukaBoss',reward:15000,met:s=>s.office>=4},
+    {id:'world',icon:'rocket',name:'Open an overseas office',reward:50000,met:s=>s.branches.length>0}
+  ];
+  function awardGoals(s) {
+    const a=s.accounts;
+    for (const g of goals) {
+      if (a.goals.includes(g.id) || !g.met(s)) continue;
+      a.goals.push(g.id);
+      a.bonuses+=g.reward;
+      s.cash=round(s.cash+g.reward);
+      log(s,'Milestone · '+g.name+' · +'+cash(g.reward)+'.','win');
+    }
+  }
+  // Market news changes quotes, never an existing signature or a staff reserve.
+  const events = [
+    {id:'viral',name:'Kopi goes viral',icon:'cat',scope:'Brand',pct:20},
+    {id:'cloud',name:'Cloud credits',icon:'pc',scope:'Tech',pct:18},
+    {id:'tender',name:'Government tender',icon:'building',scope:'Government',pct:25},
+    {id:'rush',name:'Festive rush',icon:'star',scope:'All',pct:12},
+    {id:'launch',name:'Launch fever',icon:'rocket',scope:'Bold',pct:20},
+    {id:'repairs',name:'Equipment repairs',icon:'keyboard',scope:'All',pct:-8},
+    {id:'costs',name:'Hosting price hike',icon:'pc',scope:'Tech',pct:-10}
+  ];
+  const eventOf=id=>events.find(e=>e.id===id);
+  const currentEvent=s=>s.accounts?.news?.left ? eventOf(s.accounts.news.id) : null;
+  const matchesEvent=(e,j)=>e.scope==='All' || e.scope===j.field ||
+    (e.scope==='Government' && j.publicSector) || (e.scope==='Bold' && j.bold);
+  const eventTerms=e=>e.scope+' wins '+(e.pct>0?'+':'−')+Math.abs(e.pct)+'%';
+  const newNews=random=>({seed:Math.floor(random()*4294967296)>>>0,after:3,id:'',left:0,count:0,net:0,recent:[]});
+  function newsAfterResult(s) {
+    const n=s.accounts.news;
+    if (n.after>0) n.after--;
+    if (n.after || n.left) return;
+    // An independent, saved stream means previews and reloads cannot redraw events
+    // or consume a contract roll. Never start with a setback or draw two in a row.
+    const draw=max=>Math.floor(((n.seed=(Math.imul(n.seed,1664525)+1013904223)>>>0)/4294967296)*max);
+    const pool=events.filter(e=>e.id!==n.id && (e.pct>0 || eventOf(n.id)?.pct>0) &&
+      (e.scope!=='Tech' || s.staff>=1) && (e.scope!=='Government' || (s.office>=1 && s.staff>=4)) &&
+      (n.count || e.scope!=='Bold'));
+    const e=pool[draw(pool.length)];
+    n.id=e.id;
+    n.left=2;
+    n.count++;
+    n.after=4+draw(3);
+    n.recent.unshift({...clock(s.time),id:e.id});
+    n.recent.length=Math.min(4,n.recent.length);
+    log(s,e.name+' · '+eventTerms(e)+' for the next 2 signings.',e.pct>0?'win':'goal');
+  }
   const firstNames = ['Aina','Ryan','Priya','Amir','Mei','Lina','Daniel','Nur','Arif','Hana','Asha','Jin',
     'Sofia','Kai','Devi','Ken','Farah','Adam','Chloe','Irfan','Anya','Ravi','Lily','Sam','Maya','Ray','Isha','Zack','Alya','Drew'];
   const surnames = ['Tan','Ali','Lim','Rao','Lee','Noor','Chan','Kaur','Aziz','Wong'];
@@ -172,6 +239,14 @@ const Game = (() => {
       s.accounts.cfoPaid ??= 0;
       s.accounts.cfoLast ??= null;
       s.accounts.hrHires ??= 0;
+      // Credit visible achievements on old saves without changing their balance on load.
+      if (!s.accounts.goals) {
+        s.accounts.goals=goals.filter(g=>g.met(s)).map(g=>g.id);
+        s.accounts.pastGoals=s.accounts.goals.slice();
+      }
+      s.accounts.bonuses ??= 0;
+      s.accounts.news ??= newNews(Math.random);
+      s.accounts.impact.focus ??= 0;
       for (const key of ['borrowed','repaid','interest','writeOff','boldWins','boldNet']) s.accounts[key] ??= 0;
     }
   }
@@ -195,7 +270,7 @@ const Game = (() => {
   function speed(s, job) {
     const fit=s.people.reduce((n,p)=>n+specialty(p,job),0);
     const matched=fit<=15 ? fit : 15 + Math.round(90*(fit-15)/(90+fit-15));
-    return Math.min(25,total(s,'speed')) + matched + (has(s,'fast') ? 25 : 0);
+    return Math.min(25,total(s,'speed')) + matched + (has(s,'fast') ? 25 : 0) + (s.legacy.focus==='swift'?12:0);
   }
   // Large teams help with difficult projects but can never guarantee a win.
   // Headcount increases reliability independently of the team's fit for a specific job.
@@ -260,17 +335,18 @@ const Game = (() => {
   }
   // Counterfactual savings are for the report only. They never enter the cash ledger twice.
   function newImpact() {
-    return { funding:0, winnings:0, recruiting:0, payroll:0, offices:0, outsourcing:0 };
+    return { funding:0, winnings:0, recruiting:0, payroll:0, offices:0, outsourcing:0, focus:0 };
   }
   function impact(s) {
     const a=s.accounts, benefits={ ...a.impact, rescue:a.rescue };
     return {...benefits, total:round(Object.values(benefits).reduce((n,b)=>n+b,0))};
   }
-  function accounts(s) {
+  function accounts(s,random) {
     const impact = newImpact();
     impact.funding = capital(s.stars) - TARGET;
     if (s.office === 1) impact.offices = offices[1].cost;
-    return { capital:s.cash, projects:0, payroll:0, recruiting:0, offices:0, outsourcing:0, rescue:0, borrowed:0, repaid:0, interest:0, writeOff:0, boldWins:0, boldNet:0, lastResult:null, impact, managed:{won:0,lost:0,net:0}, cfoPaid:0, cfoLast:null, hrHires:0 };
+    return { capital:s.cash, projects:0, payroll:0, recruiting:0, offices:0, outsourcing:0, rescue:0, borrowed:0, repaid:0, interest:0, writeOff:0, boldWins:0, boldNet:0, lastResult:null, impact, managed:{won:0,lost:0,net:0}, cfoPaid:0, cfoLast:null, hrHires:0,
+      goals:[],bonuses:0,news:newNews(random) };
   }
   function fresh(stars = 0, failures = 0, legacy = newLegacy()) {
     const s = {
@@ -323,21 +399,45 @@ const Game = (() => {
     s.rehired = true;
     log(s, 'New job! You can buka company anytime with RM 5,000.', 'goal');
   }
-  function open(s) {
+  function open(s,random=Math.random) {
     if (!(s.phase === 'terminated' || (s.phase === 'employee' && s.rehired)) || s.debt || s.cash < TARGET) return false;
     s.phase = 'owner';
     s.cash = round(s.cash + capital(s.stars) - TARGET);
     s.office = openingOffice(s);
-    s.accounts = accounts(s);
+    s.accounts = accounts(s,random);
     log(s, 'Opened your company with ' + cash(s.cash) + '!', 'win');
+    awardGoals(s);
     return true;
   }
   function offer(s, i, outsourced = false, bold = false) {
+    const j=baseOffer(s,i,outsourced);
     if (bold) {
-      const regular=offer(s,i,outsourced);
-      return {...regular,bold:true,chance:Math.max(5,regular.chance-10),
-        gain:Math.round(regular.gain*1.85),loss:Math.round(regular.loss*1.60)};
+      j.bold=true;
+      j.chance=Math.max(5,j.chance-10);
+      j.gain=Math.round(j.gain*1.85);
+      j.loss=Math.round(j.loss*1.60);
     }
+    const focus=focusOf(s.legacy.focus);
+    if (focus && !j.outsourced && (focus.id!=='bold' || bold)) {
+      j.focus=focus.id;
+      if (j.focus==='steady') {
+        j.protected=Math.round(j.loss*.15);
+        j.loss-=j.protected;
+      }
+      if (j.focus==='bold') {
+        j.premium=Math.round(j.gain*.12);
+        j.gain+=j.premium;
+      }
+    }
+    const event=currentEvent(s);
+    if (event && matchesEvent(event,j)) {
+      j.event=event.id;
+      j.adjustment=Math.round(j.gain*event.pct/100);
+      j.gain+=j.adjustment;
+    }
+    return j;
+  }
+  function baseOffer(s,i,outsourced) {
     const j = jobs[i];
     if (outsourced && j.city) {
       return { ...j, id: i, outsourced: true, chance: j.partner, seconds: Math.ceil(j.seconds * 0.60),
@@ -382,6 +482,7 @@ const Game = (() => {
   function sign(s,j,random) {
     // Commit the odds, payout and roll only at signing, never while previewing the next job.
     s.active.push({...j,due:s.time+j.seconds,roll:random()});
+    if (s.accounts.news.left) s.accounts.news.left--;
   }
   function stopRepeat(s, id) {
     const job = s.active.find(j => j.id === id);
@@ -400,6 +501,7 @@ const Game = (() => {
     s.accounts.impact.offices += j.cost - cost;
     s.branches.push(i);
     log(s, 'Opened our ' + j.city + ' office!', 'win');
+    awardGoals(s);
     return true;
   }
   function hire(s, id, uid) {
@@ -420,6 +522,7 @@ const Game = (() => {
     s.team[id]++;
     s.staff++;
     log(s, (byHr?'HR hired ':'Hired ') + candidate.name + ' · ' + role.name + ' · ' + cash(staffRate(s,role)) + '/s.', 'win');
+    awardGoals(s);
     return true;
   }
   function canInvite(s, person) {
@@ -462,25 +565,28 @@ const Game = (() => {
       if (milestone(s,4)) openBranch(s, regions[1]);
     }
     log(s, s.office === 4 ? 'You own Menara BukaBoss!' : 'Moved into ' + next.name + '!', 'win');
+    awardGoals(s);
     return true;
   }
   function canSell(s) {
     return s.phase === 'owner' && !s.active.length && s.cash >= SALE && s.won >= MIN_WINS && !outstanding(s);
   }
-  function sell(s) {
-    if (!canSell(s)) return false;
+  function sell(s,focus=s.legacy.focus || 'steady',random=Math.random) {
+    if (!canSell(s) || !focusOf(focus)) return false;
     const gain = prestigeGain(s);
     const extra=bidReward(s);
     s.legacy.bidPoints=(s.legacy.bidPoints||0)+extra;
     s.legacy.history.unshift({day: clock(s.time).day, cash:s.cash, office:s.office, staff:s.staff,extra,
-      won:s.won, lost:s.lost, branches:s.branches.length, stars:gain, previousBest:s.legacy.best, benefit:impact(s).total});
+      won:s.won, lost:s.lost, branches:s.branches.length, stars:gain, previousBest:s.legacy.best, benefit:impact(s).total,
+      focus:s.legacy.focus,goals:s.accounts.goals.length});
     s.legacy.history.length = Math.min(s.legacy.history.length, 30);
     s.legacy.alumni = s.people.slice();
     s.legacy.best = Math.max(s.legacy.best,gain);
+    s.legacy.focus=focus;
     s.stars += gain;
     s.cash = capital(s.stars);
     s.office = openingOffice(s);
-    s.accounts = accounts(s);
+    s.accounts = accounts(s,random);
     s.staff = s.won = s.lost = 0;
     s.partnerClaimed = false;
     s.creditStep = 0;
@@ -702,27 +808,30 @@ const Game = (() => {
     if (!free.length) return {...plan,reason:'All managers are on a project.'};
     if (!capacity) return {...plan,reason:'Waiting for a project slot.'};
     if (!budget.spare) return {...plan,reason:'Cash is below the reserve.'};
-    const choices=[];
-    jobs.forEach((job,i)=>{
-      if (job.staff>s.staff || (job.office||0)>s.office || (job.city && !s.branches.includes(i)) ||
-          s.active.some(j=>j.id===i)) return;
-      for (const bold of p.bold ? [false,true] : [false]) {
-        const j=offer(s,i,false,bold);
-        const score=(j.gain*j.chance-j.loss*(100-j.chance))/(100*j.seconds);
-        if (score>0) choices.push({job:j,score});
+    // Price each manager's bid in order. The first can use the final event signing.
+    const news={...s.accounts.news}, forecast={...s,accounts:{...s.accounts,news}};
+    for (const manager of free.slice(0,capacity)) {
+      const choices=[];
+      jobs.forEach((job,i)=>{
+        if (job.staff>s.staff || (job.office||0)>s.office || (job.city && !s.branches.includes(i)) ||
+            s.active.some(j=>j.id===i) || plan.orders.some(order=>order.id===i)) return;
+        for (const bold of p.bold ? [false,true] : [false]) {
+          const j=offer(forecast,i,false,bold);
+          const score=(j.gain*j.chance-j.loss*(100-j.chance))/(100*j.seconds);
+          if (score>0) choices.push({job:j,score});
+        }
+      });
+      choices.sort((a,b)=>b.score-a.score || a.job.loss-b.job.loss);
+      const pick=choices.find(c=>fitsBudget(budget,c.job));
+      if (!pick) {
+        if (!plan.orders.length) plan.reason=choices.length ? 'No bid fits the cash and risk limits.' : 'Waiting for an eligible project.';
+        break;
       }
-    });
-    // Rank only public terms. Neither current rolls nor future rolls inform the decision.
-    choices.sort((a,b)=>b.score-a.score || a.job.loss-b.job.loss);
-    for (const {job} of choices) {
-      if (plan.orders.length>=capacity) break;
-      if (plan.orders.some(order=>order.id===job.id) || !fitsBudget(budget,job)) continue;
-      const manager=free[plan.orders.length];
-      plan.orders.push({...job,manager:manager.uid});
-      budget.exposure+=job.loss;
-      budget.horizon=Math.max(budget.horizon,job.seconds);
+      plan.orders.push({...pick.job,manager:manager.uid});
+      budget.exposure+=pick.job.loss;
+      budget.horizon=Math.max(budget.horizon,pick.job.seconds);
+      if (news.left) news.left--;
     }
-    if (!plan.orders.length) plan.reason=choices.length ? 'No bid fits the cash and risk limits.' : 'Waiting for an eligible project.';
     return plan;
   }
   function dispatch(s,random) {
@@ -762,16 +871,20 @@ const Game = (() => {
     }
     const before = s.cash, wins = s.won, losses = s.lost, paidBefore=s.accounts.cfoPaid, hiresBefore=s.accounts.hrHires;
     const managed=s.accounts.managed, autoBefore=managed.won+managed.lost;
+    const beforeNews=s.accounts.news.count, beforeBonuses=s.accounts.bonuses;
     settle(s,left,away,random);
     const hires=s.accounts.hrHires-hiresBefore;
     if (away && seconds >= 30 && s.phase === 'owner' && (hires || s.won+s.lost > wins+losses)) {
       const net = s.cash - before;
       const completed=managed.won+managed.lost-autoBefore;
       const paid=round(s.accounts.cfoPaid-paidBefore);
+      const news=s.accounts.news.count-beforeNews, bonuses=s.accounts.bonuses-beforeBonuses;
       log(s, 'While away · ' + (s.won-wins) + ' won, ' + (s.lost-losses) + ' lost · ' +
         (completed ? completed+' by managers · ' : '') +
         (hires ? 'HR hired '+hires+' · ' : '') +
         (paid ? 'CFO repaid '+cash(paid)+' · ' : '') +
+        (news ? news+' event'+(news===1?'':'s')+' · ' : '') +
+        (bonuses ? cash(bonuses)+' milestones · ' : '') +
         (net < 0 ? '−' : '+') + cash(Math.abs(net)) + ' net.', net < 0 ? 'loss' : 'win');
     }
   }
@@ -807,6 +920,8 @@ const Game = (() => {
         }
         s.cash = round(s.cash+net);
         s.accounts.projects += net;
+        if (won) s.accounts.news.net+=j.adjustment||0;
+        s.accounts.impact.focus+=won ? (j.premium||0) : (j.protected||0);
         if (won) s.accounts.impact.winnings += Math.round(jobs[j.id].gain*s.stars*(j.bold?1.85:1)/10);
         if (j.bold) {
           if (won) s.accounts.boldWins++;
@@ -815,7 +930,9 @@ const Game = (() => {
         s.accounts.lastResult={id:j.id,net};
         s[won?'won':'lost']++;
         log(s,(j.manager?'Auto · ':'')+(j.bold?'Bold · ':'')+j.name+(won?' +':' −')+cash(Math.abs(net))+'.',won?'win':'loss');
+        newsAfterResult(s);
       }
+      if (due.length) awardGoals(s);
       if (insolvent(s)) return;
       for (const j of due) {
         if (!j.remaining) continue;
@@ -824,7 +941,7 @@ const Game = (() => {
           log(s,'Repeat stopped to protect cash · '+next.name+'.','goal');
           continue;
         }
-        s.active.push({...next,batch:j.batch,remaining:j.remaining-1,due:s.time+next.seconds,roll:random()});
+        sign(s,{...next,batch:j.batch,remaining:j.remaining-1},random);
       }
       // Settle obligations before hiring. Use the new team for future signings only.
       if (s.accounts.projects>projectBefore) paySurplus(s);
@@ -834,6 +951,7 @@ const Game = (() => {
     }
   }
   return { TARGET, SALE, perks, offices, jobs, roles, cash, price, pay, slots, working,
+    goals,events,eventOf,currentEvent,eventTerms,focuses,focusOf,chooseFocus,
     legacies, has, unlock, available, capital, openingOffice, earned, wage, canInvite, invite, stopRepeat,
     milestone, seats, impact, round, major, batchSize, odds, slip, staffRate, PAY_PERIOD, MIN_WINS, idleWait, upgradeWait, upgradeForecast,
     lenders, outstanding, interest, burn, repay, borrow, reject, restart, settleDebt, canRepeat, bidReward,

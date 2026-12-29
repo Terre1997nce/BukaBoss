@@ -68,6 +68,26 @@ const sprites = (() => {
     if(scarf||bun)person+=dot(39,16,3.9,pink,ink)+dot(39,16,1.75,gold);
     a[id]=person+line('M21 30Q24 34 27 30',ink,1.8);
   }
-  return Object.fromEntries(Object.entries(a).map(([id,body])=>[id,frame(body)]));
+  // Kopi's delivery scooter. Wheels, tail, scarf and rider move independently.
+  const tyre=dot(0,0,11,'#493838',ink)+dot(0,0,7.3,'#ffdfac')+
+    '<g class="spokes">'+line('M-6 0H6M0-6V6','#965e42',2)+dot(0,0,2.6,ink)+'</g>';
+  const courier=oval(57,83,45,4,'#4b26285c')+
+    group('translate(32 71)',tyre)+group('translate(84 71)',tyre)+
+    '<g class="suspension">'+
+    '<g class="tail">'+path('M42 51C24 56 30 31 12 36C2 39 6 53 15 47C19 44 26 66 42 60Z',orange)+
+    line('M19 38L17 43M27 45L23 48','#ffce79',3)+'</g>'+
+    box(12,40,28,22,4,gold)+line('M13 43L26 53L39 43')+dot(26,53,3,pink,ink)+
+    path('M19 65Q19 51 42 51H54L62 63H68L78 42L83 45L80 65Q78 71 69 71H44Q33 60 19 65Z',teal)+
+    line('M27 59H39',paper,3)+box(34,48,25,7,3,'#d47248')+
+    path('M71 63Q85 50 96 64L96 67H72Z',teal)+box(73,38,13,10,4,gold)+
+    '<g class="rider">'+path('M44 36Q35 41 42 50L54 51L62 58Q73 55 61 43Z','#fff2da')+
+    '<g class="scarf">'+path('M43 41L18 29L19 35L13 36Q24 44 43 44Z','#fb6456')+'</g>'+
+    group('translate(27 -1) scale(1.02)',cat)+
+    path('M31 18C30 1 59 -5 70 12L72 16Q55 10 31 18Z',teal)+
+    path('M43 15Q76 7 79 15L73 18Z',gold)+line('M39 9L47 6',paper,2.6)+
+    line('M68 43H78')+path('M52 41L66 40Q74 43 67 48H55','#fff2da')+'</g></g>';
+  const result=Object.fromEntries(Object.entries(a).map(([id,body])=>[id,frame(body)]));
+  result.courier=frame(courier).replace('0 0 48 48','0 -3 105 92');
+  return result;
 })();
 const pixel=(key,size=24)=>'<span class="pixel" style="--size:'+size+'px">'+sprites[key]+'</span>';

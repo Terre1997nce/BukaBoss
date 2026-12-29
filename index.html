@@ -4,13 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff5dc">
-  <meta name="description" content="An idle game set in Kuala Lumpur. Clock in, save RM 5,000 and become your own boss.">
+  <meta name="description" content="Your boss just fired you. You’ve got RM 5,000. Cari kerja or buka company? Build a Malaysian business from a desk at home to a KL tower.">
   <title>BukaBoss — Idle Company Game</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BukaBoss · Cari kerja or buka company?">
+  <meta property="og:description" content="You just got fired with RM 5,000 in the bank. Hire your first team, bid for contracts and build your own KL tower in this Malaysian idle game.">
+  <meta property="og:url" content="https://terre1997nce.github.io/BukaBoss/">
+  <meta property="og:image" content="https://terre1997nce.github.io/BukaBoss/assets/bukaboss-preview.jpg">
+  <meta property="og:image:alt" content="Kopi delivers a contract in the BukaBoss shoplot office.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css">
-  <script src="engine.js" defer></script>
-  <script src="sprites.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="engine.js?v=3" defer></script>
+  <script src="sprites.js?v=3" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -37,7 +44,7 @@
           <img src="assets/employee.webp" fetchpriority="high" alt="An office worker and his kitten at a keyboard in Kuala Lumpur" id="art" draggable="false">
           <div class="status"><i></i><span id="role">Employee</span></div>
           <button id="prestige" title="View prestige rewards" hidden></button>
-          <div class="sparkles" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div id="scene-action" aria-hidden="true"></div>
           <div id="rewards" aria-hidden="true"></div>
         </div>
         <div class="wallet">
@@ -60,6 +67,7 @@
           </div>
           <div id="owner-panel" hidden>
             <div id="office-line"></div>
+            <button type="button" id="goal-strip" data-action="goals"></button>
             <div class="project-head"><strong id="active-count"></strong><span id="record"></span></div>
             <div id="active"></div>
             <div id="manager-strip" hidden>
