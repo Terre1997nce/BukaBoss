@@ -49,10 +49,10 @@ const Game = (() => {
     return true;
   }
   const perks = [
-    { name:'Kopi O', icon:'coffee', cost:150, click:.25 },
-    { name:'New Keyboard', icon:'keyboard', cost:550, click:.25, idle:.60 },
-    { name:'Office Chair', icon:'chair', cost:400, idle:.90 },
-    { name:'Faster PC', icon:'pc', cost:1200, idle:3 }
+    { name:'Kopi O', icon:'coffee', cost:150, click:.5 },
+    { name:'New Keyboard', icon:'keyboard', cost:550, click:.5, idle:1.20 },
+    { name:'Office Chair', icon:'chair', cost:400, idle:1.80 },
+    { name:'Faster PC', icon:'pc', cost:1200, idle:6 }
   ];
   const offices = [
     { name:'Home office', image:'founder', seats:2, bonus:0, cost:0, unlock:'Admin & Marketing' },
@@ -216,13 +216,34 @@ const Game = (() => {
   const rate = s => 1 + s.stars / 10;
   const price = (s, i) => perks[i].cost * (2 ** s.levels[i]);
   const pay = (s, type) => round(rate(s) * perks.reduce(
-    (total, p, i) => total + (p[type] || 0) * s.levels[i], type === 'click' ? .50 : 1
+    (total, p, i) => total + (p[type] || 0) * s.levels[i], type === 'click' ? 1 : 6
   ));
   function idleWait(s) {
     const idle=pay(s,'idle');
     const clear = Math.ceil(Math.round(s.debt*100) / Math.round(round(idle*.7)*100));
     const save = Math.ceil(Math.round((TARGET+s.debt-s.cash)*100)/Math.round(idle*100));
     return Math.max(0,clear,save);
+  }
+  function upgradeWait(s,i) {
+    if (s.levels[i]>=5) return Infinity;
+    const gross=pay(s,'idle'),net=round(gross-round(gross*.7));
+    const missing=price(s,i)-s.cash;
+    const seconds=(amount,income)=>Math.ceil(Math.round(amount*100)/Math.round(income*100));
+    // Net pay is available immediately. Full pay is available after clearing the debt.
+    const t=Math.max(0,Math.min(seconds(missing,net),seconds(missing+s.debt,gross)));
+    return !s.rehired && t>=idleWait(s) ? Infinity : t;
+  }
+  // Compare saving on salary alone with buying one item at the earliest affordable second.
+  function upgradeForecast(s,i) {
+    const wait=upgradeWait(s,i);
+    if (!Number.isFinite(wait)) return {wait,saved:0};
+    const forecast={...s,levels:[...s.levels]};
+    const salary=pay(s,'idle');
+    const paid=Math.min(s.debt,round(wait*round(salary*.7)));
+    forecast.debt=round(s.debt-paid);
+    forecast.cash=round(s.cash+wait*salary-paid-price(s,i));
+    forecast.levels[i]++;
+    return {wait,saved:idleWait(s)-wait-idleWait(forecast)};
   }
   const slots = s => 1 + [1, 4, 9].filter(n => n <= s.staff).length + Number(has(s,'slot'));
   const working = s => s.phase === 'employee' || s.phase === 'owner';
@@ -814,7 +835,7 @@ const Game = (() => {
   }
   return { TARGET, SALE, perks, offices, jobs, roles, cash, price, pay, slots, working,
     legacies, has, unlock, available, capital, openingOffice, earned, wage, canInvite, invite, stopRepeat,
-    milestone, seats, impact, round, major, batchSize, odds, slip, staffRate, PAY_PERIOD, MIN_WINS, idleWait,
+    milestone, seats, impact, round, major, batchSize, odds, slip, staffRate, PAY_PERIOD, MIN_WINS, idleWait, upgradeWait, upgradeForecast,
     lenders, outstanding, interest, burn, repay, borrow, reject, restart, settleDebt, canRepeat, bidReward,
     configureManager,managerBudget,managerPlan,validPolicy,headcountBonus,
     configureCfo,cfoPlan,validCfo,loanOrder,

@@ -49,7 +49,7 @@
   document.querySelectorAll('[data-sprite]').forEach(el => {
     el.outerHTML = pixel(el.dataset.sprite, el.dataset.size);
   });
-  $('favicon').href = 'data:image/svg+xml,' + encodeURIComponent(sprites.case);
+  $('favicon').href = 'data:image/svg+xml,' + encodeURIComponent(sprites.cat);
 
   function notify(message) {
     clearTimeout(toastId);
@@ -132,7 +132,8 @@
         <div class="copy"><div class="name">${p.name}<span class="level" id="level-${i}"></span></div>
           <div class="desc" id="desc-${i}"></div>
         </div>
-        <button class="cost" id="buy-${i}" data-buy="${i}"></button>
+        <div class="perk-action"><button class="cost" id="buy-${i}" data-buy="${i}" aria-describedby="eta-${i}"></button>
+          <small id="eta-${i}"></small></div>
       </div>`
     ).join('');
   }
@@ -159,9 +160,22 @@
         button.innerHTML = max ? 'Max' : pixel('coin', 18) + label;
       });
     }
+    let best=null;
     G.perks.forEach((p, i) => {
-      $('buy-' + i).disabled = s.levels[i] >= 5 || s.cash < G.price(s, i);
+      const button=$('buy-'+i),eta=$('eta-'+i),max=s.levels[i]>=5;
+      const {wait,saved}=G.upgradeForecast(s,i);
+      button.disabled=max || s.cash<G.price(s,i);
+      if (saved>0 && (!best || saved>best.saved)) best={name:p.name,saved,wait};
+      eta.className=wait===0 && saved>0?'win':'';
+      eta.textContent=max?'':!Number.isFinite(wait)?'After rehire':wait>0?'In '+duration(wait):
+        !p.idle?'Click bonus':!G.idleWait(s)?'Ready':saved>0?'Save '+duration(saved):saved<0?'Delays goal':'Ready';
+      button.title=wait>0 || !p.idle || !G.idleWait(s)?eta.textContent:
+        saved===0?'Same time to goal':(saved>0?'Reach RM 5,000 sooner by ':'Adds to your wait by ')+duration(Math.abs(saved))+' on salary alone';
     });
+    setText('kopi-tip',s.debt?'Part of every paycheck clears your old loans. The timer includes that debt.':
+      s.cash>=G.TARGET?'Ready to be your own boss? Extra savings become company cash.':
+      best?(best.wait?'Save for ':'Buy ')+best.name+' to reach your goal '+duration(best.saved)+' sooner on salary alone.':
+      'You’re close! Saving your salary now is faster than buying another upgrade.');
     $('old-debt').hidden=!s.debt;
     if (s.debt) $('old-debt').innerHTML=`<b>Old debt · ${cash(s.debt)}</b><span>70% of pay goes to debt. Interest is frozen.</span>
       ${btn('settleDebt','Pay '+cash(Math.min(s.cash,s.debt))+' from savings','secondary',s.cash<=0)}`;
@@ -169,7 +183,7 @@
     if (s.rehired) setText('open', 'Buka Company · ' + cash(s.cash + G.capital(s.stars) - G.TARGET));
     const savings = Math.min(s.cash, G.TARGET);
     const remaining = G.idleWait(s);
-    setText('idle-eta',remaining ? 'On salary alone · '+longDuration(remaining)+(s.debt ? ' to clear debt and save RM 5,000' : ' to goal') : 'Ready to buka company!');
+    setText('idle-eta',remaining ? (s.debt?'Debt and savings':'Salary only')+' · '+longDuration(remaining)+' to goal' : 'Ready to buka company!');
     setText('current', cash(savings));
     $('progress').setAttribute('aria-valuenow', savings);
     $('fill').style.width = savings / G.TARGET * 100 + '%';
@@ -228,6 +242,8 @@
     const team = job.contributors || [];
     const total = base.chance + (job.headcount||0) + (job.network||0) + team.reduce((sum, r) => sum + r.bonus, 0);
     const wages = G.payroll(s) * (running ? running.due - s.time : job.seconds);
+    const horizon=Math.max(...s.active.map(j=>j.due-s.time),running?running.due-s.time:job.seconds);
+    const worst=G.round(s.cash-G.burn(s)*horizon-s.active.reduce((sum,j)=>sum+j.loss,0)-(running?0:job.loss));
     const needed = s.office < base.office ? 'Unlock at ' + G.offices[base.office].name + '.' :
       s.staff < base.staff ? 'Hire at least ' + base.staff + ' staff to start.' : '';
     if (job.outsourced) return `<p><b>${job.bold?'Bold · ':''}${base.city} partner</b> · Independent of your staff</p>
@@ -249,7 +265,8 @@
       ${detail('Win / loss', '+' + cash(job.gain) + ' / −' + cash(job.loss))}
       ${detail('Payroll until result', cash(wages))}
       ${G.interest(s) ? detail('Interest until result',cash(G.interest(s)*(running?running.due-s.time:job.seconds))) : ''}
-      ${!running && !needed && !G.canRepeat(s,job) ? '<p class="loss">High risk. Your cash may run out if these projects fail.</p>' : ''}
+      ${!needed?detail('If all open jobs fail',worst>0?cash(worst)+' left':'<span class="loss">'+(worst===0?'No cash left':cash(-worst)+' short')+'</span>'):''}
+      ${!needed?'<div class="auto-help">Includes this job and bills through the last deadline at current rates. Excludes future repeats and new work.</div>':''}
       <p>${needed || (running ? 'Terms were fixed at signing.' : 'Terms are fixed when you start.')} Wages are shared across projects and deducted before the result.</p>
       ${base.city && !running ? btn('backToPlan', 'Compare delivery options', 'primary') :
         btn('close', base.city ? 'Back to world' : 'Back to projects','primary')}`;
@@ -452,14 +469,23 @@
     setText('active-count', (worldwide() ? 'In-house ' : 'Active projects  ') + G.inHouse(s) + '/' + G.slots(s) + (outside ? ' · ' + outside + ' outsourced' : ''));
     setText('record', s.won + ' won · ' + s.lost + ' lost');
     const last = s.accounts?.lastResult;
+    const staffed=s.staff>0,up=G.offices[s.office+1];
+    setText('kopi-tip',s.cash<=wages*60 && wages?'Less than a minute of bills left. Check your loans and payroll.':
+      !staffed?'Try Kopitiam Menu. Your first hire opens a second project slot.':
+      s.team.manager && !s.auto.enabled?'Your manager can pick projects while you’re away. Set limits under Auto projects.':
+      s.team.cfo && G.outstanding(s) && !s.cfo.enabled?'Enable CFO auto-pay to tackle your most expensive debt first.':
+      s.team.hr && !s.hr.enabled?'Set a hiring budget in Team to let HR fill your open desks.':
+      up && s.cash>up.cost?'You can move to '+up.name+'. Check the new desks and projects under Office.':
+      !s.active.length?'Tap a project name to check how much cash you’d have left after a loss.':
+      up?'Next office · '+up.name+' for '+cash(up.cost)+'.':'Explore new markets under World or check your sale value in Company report.');
     const summary = last ? 'Last project · ' + escape(G.jobs[last.id].name) + ' <strong class="' +
-      (last.net > 0 ? 'win' : 'loss') + '">' + signedCash(last.net) + '</strong>' : 'Choose a project to get started.';
+      (last.net > 0 ? 'win' : 'loss') + '">' + signedCash(last.net) + '</strong>' : 'Your team is ready.';
     $('active').innerHTML = s.active.length ? s.active.map(j =>
       `<div class="run">${detail((j.bold?'⚡ ':'') + G.jobs[j.id].name + (j.outsourced ? ' · Partner' : j.manager ? ' · Auto' : '') +
         (j.remaining != null ? ' · '+(j.batch - j.remaining)+'/'+j.batch : '') +
         (j.remaining ? ` <button class="link stop" data-stop="${j.id}">Stop repeats</button>` : ''), duration(j.due - s.time))}
       <div class="track"><div style="width:${100 * (1 - (j.due - s.time) / j.seconds)}%"></div></div></div>`
-    ).join('') : '<p class="empty">' + summary + '</p>';
+    ).join('') : '<div class="empty project-jump"><span>'+summary+'</span><button class="link" data-action="seeProjects">Browse projects →</button></div>';
     renderManagerStrip(s);
     if (s.hr.enabled && $('hr-status')) {
       const plan=G.hrPlan(s);
@@ -1001,8 +1027,9 @@
         ${state.stars?'<p>You keep all prestige and perks.</p>':''}
         ${btn('restart','Back to work', 'primary')}`],
       perks: ['bolt', 'Upgrades', `
-        <p>Salary arrives every second, even offline. Kopi adds RM 0.25 per click. The chair and PC raise automatic pay. The keyboard boosts both.</p>
+        <p>Salary arrives every second, even offline. Kopi adds RM 0.50 per click. The chair and PC raise automatic pay. The keyboard boosts both.</p>
         <p>A green price means you can afford it. Each purchase doubles the next price, up to level 5.</p>
+        <p>Each countdown tells you when you can buy that item. Once it’s affordable, see how much sooner you could reach RM 5,000 with salary alone. Kopi the cat compares one upgrade at a time, without guessing how often you’ll click.</p>
         ${btn('close','Got it','primary')}`],
       guide: ['book', 'How to play', `
         <p><b>Work.</b> Click Work, press Space or collect an automatic salary every second. The office clock advances one minute per second.</p>
@@ -1109,6 +1136,13 @@
       return;
     }
     switch (id) {
+      case 'seeProjects':
+        tab='projects';
+        if (!G.jobs.some(j=>!j.city && G.major(j)===major && (j.office||0)<=state.office && state.staff>=j.staff)) major=false;
+        render();
+        $('business').scrollIntoView({block:'nearest'});
+        document.querySelector('#tabs [data-tab=projects]').focus({preventScroll:true});
+        return;
       case 'hiring':
         if (state.team.hr) show('hiring');
         return;
@@ -1275,7 +1309,14 @@
     if (d.buy !== undefined || d.job !== undefined) {
       tick();
       if (modal) return;
-      if (d.buy !== undefined && G.buy(state, Number(d.buy))) effect('buy');
+      if (d.buy !== undefined && G.buy(state, Number(d.buy))) {
+        effect('buy');
+        const row=b.closest('.row');
+        if (!reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          row.querySelector('.tile').animate([{transform:'scale(1)'},{transform:'scale(1.17) rotate(-9deg)'},{transform:'scale(1)'}],{duration:360});
+        }
+        notify(G.perks[d.buy].name+' · Lv. '+state.levels[d.buy]+'  ✓');
+      }
       if (d.job !== undefined && G.start(state, Number(d.job), Math.random, false, d.repeat !== undefined, bold)) {
         if (paused) pauseSample(false);
         effect('buy');

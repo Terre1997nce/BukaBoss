@@ -6,7 +6,8 @@ Start your career in Kuala Lumpur, earn your first RM 5,000 and decide whether t
 
 ## Quick start
 
-- Work for a salary and buy upgrades to earn more while idle.
+- Earn RM 6 per second and RM 1 per click. Reach the first RM 5,000 in 13 minutes 54 seconds with no clicks or upgrades. Buy Office Chair and then Faster PC as soon as possible for a 9 minute 44 second start.
+- Follow Kopi the kitten from your first day at work to your very own tower. Kopi suggests which upgrade saves the most time.
 - Start with small contracts. Check the chance of success, possible loss and time to delivery before signing.
 - Hire a manager to run projects, an HR manager to recruit staff, a CFO to manage loans and a CEO to improve bids and referrals.
 - Sell a successful company for permanent perks on your next run.
@@ -19,6 +20,6 @@ Explore [HR hiring](https://terre1997nce.github.io/BukaBoss/#review-hr), [execut
 
 The game saves in the current browser profile on this device. Use the same browser and address to continue. Up to eight hours of progress can accrue while away.
 
-For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-1/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
+For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-2/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
 
-The salary deductions and borrowing rates are simplified game mechanics. The game includes the Jersey and Nunito fonts. Their licenses are in [assets/fonts](assets/fonts).
+The salary deductions and borrowing rates are simplified game mechanics. The game includes the Fredoka and Nunito fonts. Their licenses are in [assets/fonts](assets/fonts).
