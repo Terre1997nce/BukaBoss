@@ -27,6 +27,7 @@ const sprites = (() => {
   const a={
     cat,coin,coins:money,
     case:box(15,6,18,14,4,orange)+box(4,13,40,29,6,'#de7c37')+box(4,12,40,18,5,'#ffb957')+box(19,25,10,10,2,gold)+line('M10 17H25',paper),
+    moon:path('M19 5A19 19 0 1 0 43 29Q17 34 19 5Z',gold)+line('M9 26q3 4 6 0 M19 31q3 4 6 0')+path('M34 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',paper),
     sun:Array.from({length:8},(_,i)=>group('rotate('+i*45+' 24 24)',line('M24 2V6',ink,3.6))).join('')+dot(24,24,13.5,gold,ink)+smile(24,24),
     star:path('M21 5Q24 0 27 5L32 15L43 17Q49 18 44 23L36 30L38 41Q39 46 33 44L24 39L14 44Q9 46 10 40L12 30L4 23Q0 18 5 17L16 15Z',gold)+patch('M12 39L24 33L36 39L35 42L24 37L12 43',orange)+smile(24,25)+line('M8 21L15 20',paper,3),
     coffee:oval(23,39,19,5,'#fcd188',ink)+path('M32 18C49 10 50 34 32 32V27C43 30 43 18 32 23Z',paper)+

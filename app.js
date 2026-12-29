@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const G = Game, { cash } = G;
   const KEY = 'bukaboss.save.1';
-  const review = ['#review','#review-sale','#review-executives','#review-hr','#review-events'].includes(location.hash);
+  const review = ['#review','#review-sale','#review-executives','#review-hr','#review-events','#review-life','#review-office'].includes(location.hash);
   let paused = review, major = false, bold = false, selected = 0;
   let recruiting = 'admin', candidate, member;
   let section = 'overview', chosenPerk, inviteIndex;
@@ -12,6 +12,24 @@
   let modal = '', audio, toastId, pressId;
   let hidden = document.hidden;
   const dialog = $('dialog');
+  const life=OfficeLife.create($('district'),{
+    state:()=>state,paused:()=>!!modal||paused||!G.working(state),reduced:()=>reduced,
+    board:$('neighborhood'),caption:$('life-caption'),floor:$('life-floor'),verb:$('work-verb')
+  });
+  function expandScene(value) {
+    $('neighborhood').classList.toggle('enlarged',value);
+    document.body.classList.toggle('watching',value);
+    const b=$('life-zoom');
+    b.setAttribute('aria-pressed',String(value));
+    b.title=value?'Return to game':'Expand scene';
+    b.setAttribute('aria-label',b.title);
+    for(const selector of ['header','aside','footer','#review-bar','.wallet']) document.querySelector(selector).inert=value;
+    if(value)b.focus({preventScroll:true});
+  }
+  $('life-zoom').onclick=()=>expandScene(!document.body.classList.contains('watching'));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.body.classList.contains('watching'))expandScene(false);
+  });
   const paths = {
     up: 'M3 17 10 10l4 4 7-8m-6 0h6v6',
     down: 'M3 7 10 14l4-4 7 8m-6 0h6v-6',
@@ -998,8 +1016,15 @@
   function render() {
     const s = state, owner = company();
     const current = fullTime();
+    const minutes=G.clockMinute(s.time);
+    const icon=minutes<420||minutes>=1140?'moon':'sun';
+    if($('daylight').dataset.icon!==icon){
+      $('daylight').dataset.icon=icon;
+      $('daylight').innerHTML=pixel(icon,28);
+    }
     setText('day', 'Day ' + current.day);
     setText('time', current.time);
+    setText('life-clock',current.time);
     setText('balance', cash(s.cash));
     $('balance').parentElement.classList.toggle('long', s.cash >= 100000 || (s.cash >= 10000 && !Number.isInteger(s.cash)));
     const image = owner ? G.offices[s.office].image : 'employee';
@@ -1026,6 +1051,7 @@
     setText('point-count',String(points));
     if (owner) renderCompany();
     else renderEmployee();
+    life.sync();
     if (logTop !== s.log[0]) {
       logTop = s.log[0];
       $('log').innerHTML = renderLog(false);
@@ -1110,6 +1136,7 @@
       effect('buy'); notify(state.log[0].message);
     } else if (settled) {
       const loss = state.accounts.lastResult.net < 0;
+      life.result(!loss);
       effect(loss ? 'loss' : 'win');
       reward(signedCash(state.accounts.lastResult.net), loss);
       if (!document.hidden) notify(state.log[0].message);
@@ -1128,6 +1155,7 @@
     tick();
     if (modal || state.phase !== 'employee') return;
     const amount = G.work(state);
+    life.work();
     effect(forced() ? 'loss' : 'click');
     reward('+' + cash(amount));
     coinDrop(1);
@@ -1137,6 +1165,7 @@
     render(); save();
   }
   function show(name) {
+    if(document.body.classList.contains('watching'))expandScene(false);
     if (!modal) tick();
     if (forced()) name = state.phase;
     modal = name;
@@ -1170,7 +1199,8 @@
         <p>Each countdown tells you when you can buy that item. Once it’s affordable, see how much sooner you could reach RM 5,000 with salary alone. Kopi the cat compares one upgrade at a time, without guessing how often you’ll click.</p>
         ${btn('close','Got it','primary')}`],
       guide: ['book', 'How to play', `
-        <p><b>Work.</b> Click Work, press Space or collect an automatic salary every second. The office clock advances one minute per second.</p>
+        <p><b>Work.</b> Tap the scene, use the work button or press Space. Pay keeps coming automatically. A full day takes nine minutes, with a shorter night. Lunch, deliveries and burger shifts keep the same pay.</p>
+        <p><b>Office life.</b> Tap a worker to see their name and activity. Switch floors as the team grows. Breaks and overtime are part of the story and leave project odds, timers and payroll unchanged.</p>
         <p><b>Save RM 5,000.</b> When your job ends, open a company or keep saving at another job. All savings become company cash when you open.</p>
         <p><b>Take projects.</b> Pick a contract and wait for its timer. The green amount is the possible gain, the red amount is the possible loss.</p>
         <p><b>Milestones & events.</b> Milestones pay automatically. After three results, look for an event banner above your offers. It changes the payout for matching wins over the next two signings. Tap Milestones to see your progress.</p>
@@ -1505,6 +1535,7 @@
     lastTime = Date.now();
     setText('pause', paused ? 'Resume' : 'Pause');
     $('pause').setAttribute('aria-pressed', paused);
+    life.sync();
   }
   function loadSample(level) {
     if (dialog.open) { dialog.close(); modal = ''; }
@@ -1593,6 +1624,17 @@
     $('jump').innerHTML = G.offices.map((o,i) => `<option value="${i}">${i+1}. ${o.name}</option>`).join('')+
       '<option value="6">Cash crisis</option><option value="7">Employee</option><option value="8">Veteran founder</option><option value="9">Executives</option><option value="10">HR hiring</option><option value="11">Business events</option>';
     $('jump').onchange = () => loadSample(Number($('jump').value));
+    $('visit').onchange=()=>{
+      if(!$('visit').value||!G.working(state))return;
+      const target=Number($('visit').value);
+      $('visit').value='';
+      // Move only the sample clock. Its original horizons and budget stay intact.
+      const delta=target-state.time;
+      state.time=target;
+      state.active.forEach(j=>j.due+=delta);
+      if(state.hr.enabled)state.hr.next+=delta;
+      pauseSample(false);render();
+    };
     $('pause').onclick = () => { tick(); pauseSample(!paused); };
     $('skip').onclick = () => {
       if (modal) return;
@@ -1600,7 +1642,10 @@
       if (!modal) { G.advance(state,300); lastTime=Date.now(); render(); }
     };
     setText('save-status', 'Preview · No saves');
-    loadSample(location.hash==='#review-events'?11:location.hash==='#review-hr'?10:location.hash==='#review-executives'?9:G.worldLevel);
+    loadSample(location.hash==='#review-life'?7:location.hash==='#review-office'?1:location.hash==='#review-events'?11:location.hash==='#review-hr'?10:location.hash==='#review-executives'?9:G.worldLevel);
+    if(['#review-office','#review-life'].includes(location.hash)){
+      $('visit').value='4';$('visit').onchange();
+    }
     if (location.hash === '#review-sale') {
       G.regions.slice(1).forEach(i => G.openBranch(state,i));
       render(); show('sell');

@@ -322,10 +322,16 @@ const Game = (() => {
   }
   const slots = s => 1 + [1, 4, 9].filter(n => n <= s.staff).length + Number(has(s,'slot'));
   const working = s => s.phase === 'employee' || s.phase === 'owner';
+  // Four nine-minute days still make one pay period. Only the displayed clock
+  // speeds up overnight. All financial calculations use elapsed seconds.
+  const clockMinute = t => {
+    const tick=t%540;
+    return tick<450 ? 540+2*tick : tick<492 ? (tick-450)*10 : 420+(tick-492)*2.5;
+  };
   const clock = t => {
-    const minutes = 540 + t % 540;
+    const minutes=Math.floor(clockMinute(t));
     return {
-      day: 1 + Math.floor(t / 540),
+      day: 1 + Math.floor((t+90)/540),
       time: String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0')
     };
   };
@@ -959,6 +965,6 @@ const Game = (() => {
     configureCfo,cfoPlan,validCfo,loanOrder,
     HR_INTERVAL,hiringRoles,targetLimit,validHr,configureHr,monthlyGross,hrPlan,hrInterview,
     payroll, speed, prestigeGain, restoreTeam, shortlist, contribution, traits, regions, openBranch, inHouse, worldLevel,
-    clock, fresh, work, buy, rehire, open, offer, start, hire, release, upgrade, canSell, sell, advance };
+    clock, clockMinute, fresh, work, buy, rehire, open, offer, start, hire, release, upgrade, canSell, sell, advance };
 })();
 if (typeof module !== 'undefined') module.exports = Game;
