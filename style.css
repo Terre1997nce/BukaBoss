@@ -352,7 +352,7 @@ dialog .setting{padding:13px 0;border-top:2px solid var(--rule)}
 .reduce-motion *{animation:none!important;transition:none!important}
 
 /* Office progression and staff */
-#office-line,.team-top,.staff-controls,#office-line button,.offer-info,.owned,#review-bar,.categories{
+#office-line,.team-top,.staff-controls,#office-line button,.offer-info,.owned,.categories{
   display:flex;align-items:center
 }
 #office-line,.team-top{justify-content:space-between}
@@ -412,16 +412,6 @@ dialog[data-page="info"] p{font-size:15px;margin-block:9px}
 .owner .money-row{margin-bottom:11px}
 .owner #manage{margin-top:13px}
 .owner .scene{aspect-ratio:2}
-#review-bar{background:var(--ink);border-radius:11px;padding:8px 14px;gap:13px;justify-content:space-between;color:var(--paper);margin-bottom:17px;font-size:14px}
-#review-bar strong{color:#ffdd7b;font:400 25px var(--pixel)}
-#review-bar select{font:800 14px Nunito,sans-serif;padding:4px 8px;color:var(--ink);background:var(--paper);border-radius:6px;border:0}
-#review-bar span{margin-right:auto;color:#e7dbc7;font-size:13px}
-#review-bar #pause{background:#addfbf;color:#154834;border-radius:6px;padding:3px 12px;font-weight:900}
-#review-bar button:hover{text-decoration:underline}
-.review .shell{padding-top:14px}
-.review .topbar{margin-bottom:13px}
-.review h1{font-size:51px}
-.review h1 .pixel{width:44px;height:44px}
 @media(max-width:1150px){
   .roster,.office-list,.offers{padding-inline:12px}
   .employee-row,.office-row,.offers .row{gap:8px}
@@ -446,21 +436,11 @@ dialog[data-page="info"] p{font-size:15px;margin-block:9px}
   .owner #manage{min-height:47px}
   .owner .wallet{padding-block:12px 18px}
   .owner #office-line{margin-bottom:10px;padding-bottom:10px}
-  .review .topbar{margin-bottom:9px}
-  .review .shell{padding-top:9px}
-  .review #review-bar{margin-bottom:11px;padding-block:6px}
 }
 @media(max-width:900px){
-  #review-bar span{display:none}
   .owner .activity{container-type:normal}
 }
 @media(max-width:600px){
-  .review h1{font-size:40px}
-  .review h1 .pixel{width:32px;height:32px}
-  #review-bar{flex-wrap:wrap;gap:7px;padding:8px;font-size:12px;justify-content:center}
-  #review-bar strong{display:none}
-  #review-bar select{font-size:12px;font-weight:900;padding:4px;flex:1;min-width:110px;width:125px}
-  #review-bar #pause{padding:4px 7px}
   .owner #office-line{margin-bottom:11px;padding-bottom:11px;gap:5px}
   #office-line button{font-size:13px;gap:4px}
   #office-line .pixel{display:none}
@@ -481,7 +461,6 @@ dialog[data-page="info"] p{font-size:15px;margin-block:9px}
   footer .pixel{max-width:16px}
 }
 @media(max-width:380px){
-  .review h1{font-size:33px}
   .office-thumb{width:42px;height:40px}
   .office-row .name,.offer-info .name{font-size:13px}
   .office-row strong{font-size:11px}
@@ -591,7 +570,7 @@ body:has(dialog[open]) #toast{visibility:hidden}
 }
 @media(max-width:670px){#time{display:none}}
 @media(max-width:430px){.calendar .pixel{display:none}}
-@media(max-width:365px){.calendar{font-size:18px}.topbar{gap:5px}h1,.review h1{font-size:31px}}
+@media(max-width:365px){.calendar{font-size:18px}.topbar{gap:5px}h1{font-size:31px}}
 .job-actions{display:grid;gap:8px}
 .multi,.stop{font-size:13px;color:var(--green);font-weight:950}
 .multi{background:#ffdf80;color:var(--ink);border:2px solid var(--ink);border-radius:7px;box-shadow:0 2px var(--ink);padding:3px 4px}
@@ -599,7 +578,7 @@ body:has(dialog[open]) #toast{visibility:hidden}
 .stop{text-decoration:underline;margin-left:5px}
 .run .detail-row strong{white-space:nowrap}
 #protections{margin:12px 0 0;font-size:14px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 12px;color:var(--green);font-weight:900}
-.recruit,.sample-sale{display:flex;align-items:center;gap:6px;margin:14px auto 0;color:var(--green);font-size:15px}
+.recruit{display:flex;align-items:center;gap:6px;margin:14px auto 0;color:var(--green);font-size:15px}
 #protections .recruit{margin:0}
 #tools .recruit{margin:0 auto 8px}
 .member:disabled{opacity:.55}
@@ -619,9 +598,8 @@ dialog[data-page=legacy] p{font-size:15px;line-height:1.4}
 .sale-tiers>div.current-tier{background:#ceefd8;color:#105d40}
 .sale-tiers small{display:block;color:#6b5c4e;font-size:12px;line-height:1.3;font-weight:750}
 .sale-tiers small.win{color:var(--green)}
-.sale-awards,.preview-label{margin:12px 0;padding:9px 12px;background:#e0f4df;border-radius:9px;font-size:14px;color:#17593e;font-weight:800}
+.sale-awards{margin:12px 0;padding:9px 12px;background:#e0f4df;border-radius:9px;font-size:14px;color:#17593e;font-weight:800}
 .sale-awards strong{display:block;font-weight:950;margin-bottom:4px}
-.preview-label{background:#ffedce;color:#77460c;font-weight:900;margin-bottom:0}
 .sold-copy .sale-awards>div{display:inline}
 .sold-copy .sale-awards>div+div:before{content:" · "}
 @media(max-height:850px) and (min-width:551px){
@@ -644,7 +622,6 @@ dialog[data-page=legacy] p{font-size:15px;line-height:1.4}
 .sale-goal{margin-top:12px;padding-top:10px;border-top:2px dashed var(--rule);text-align:center;font-size:14px;color:var(--muted)}
 .sale-goal b{color:var(--ink);font-size:16px}
 .sale-goal .track{height:13px;margin:7px auto;border-radius:5px}
-.sample-sale{margin-top:9px}
 .point-wallet{font-weight:900;color:var(--green);margin:12px 0}
 .point-wallet span{color:var(--muted);font-size:14px}
 .perk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -744,9 +721,6 @@ dialog[data-page=sold] .dialog-title{padding:16px 20px;margin:0}
 #dialog[data-page=info] .detail-row{font-size:14px}
 #dialog .detail-row strong{text-align:right}
 @media(max-width:600px){
-  #review-bar{gap:6px}
-  #review-bar #skip{padding:4px}
-  #review-bar select{min-width:94px}
   .money-row .rate{white-space:nowrap}
   .money:has(#balance){font-size:clamp(28px,8.25vw,40px)}
   .money.long:has(#balance){font-size:clamp(23px,6.6vw,29px)}
@@ -761,11 +735,9 @@ dialog[data-page=sold] .dialog-title{padding:16px 20px;margin:0}
   #perks .row .desc{font-size:12px}
   #old-debt{font-size:13px}
   #open{font-size:25px}
-  #review-bar #exit-review{font-size:11px}
 }
 @media(max-width:385px){
   .money.long:has(#balance) .pixel{display:none}
-  #review-bar #pause,#review-bar #skip{padding-inline:3px}
   .money-row .rate{font-size:11px}
   #dialog[data-page=finances],#dialog[data-page=funding]{padding:14px}
   #dialog .detail-row{font-size:13px}
@@ -1065,8 +1037,7 @@ body:not(.owner) .scene{flex:none;aspect-ratio:2}
   .reward{font-size:27px}
   .topbar h1>span:last-child{-webkit-text-stroke-width:3px;letter-spacing:-.9px}
 }
-@media(max-width:395px){
-  .review h1,h1{font-size:34px;gap:4px}
+@media(max-width:395px){h1{font-size:34px;gap:4px}
   #perks .name{font-size:14px;gap:4px}
   #perks .row{gap:7px}
   #perks .level{font-size:11px}
@@ -1288,10 +1259,7 @@ body:not(.owner) .scene{flex:none;aspect-ratio:2}
 #neighborhood.enlarged{position:fixed;inset:0;z-index:30;display:flex;justify-content:center;align-items:center;flex-direction:column;background:#211828fa}
 #neighborhood.enlarged :is(#scene,#life-bar){width:min(100vw,calc((100dvh - 52px)*16/9),1440px)}
 .watching{overflow:hidden}
-#review-bar #visit{max-width:200px}
 @media(max-width:790px){
-  #review-bar{flex-wrap:wrap;gap:7px}
-  #review-bar #visit{max-width:none;flex:1 1 144px}
 }
 @media(max-width:540px){
   #life-bar{gap:6px;font-size:12px;padding:4px 8px;min-height:33px}
@@ -1300,9 +1268,6 @@ body:not(.owner) .scene{flex:none;aspect-ratio:2}
   #scene .status,#scene #prestige{font-size:10px;top:6px;padding:2px 6px}
   #scene .status{left:6px;padding:0 6px 0 2px}
   #scene #prestige{right:6px}
-  #review-bar #visit{flex-basis:44%}
-  #review-bar #jump{flex-basis:35%}
-  #review-bar button{flex:auto}
   #work:has(#work-verb){font-size:clamp(26px,7.8vw,34px)}
 }
 

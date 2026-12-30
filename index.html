@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff5dc">
-  <meta name="description" content="Your boss just fired you. You’ve got RM 5,000. Cari kerja or buka company? Build a Malaysian business from a desk at home to a KL tower.">
+  <meta name="description" content="Start at RM 0. Save RM 5,000, then decide. Cari kerja or buka company? Build a Malaysian business from a desk at home to a KL tower.">
   <title>BukaBoss — Idle Company Game</title>
   <meta property="og:type" content="website">
   <meta property="og:title" content="BukaBoss · Cari kerja or buka company?">
-  <meta property="og:description" content="You just got fired with RM 5,000 in the bank. Hire your first team, bid for contracts and build your own KL tower in this Malaysian idle game.">
+  <meta property="og:description" content="Work your first shift, save RM 5,000 and start a company. Hire your first team, bid for contracts and build your own KL tower in this Malaysian idle game.">
   <meta property="og:url" content="https://terre1997nce.github.io/BukaBoss/">
   <meta property="og:image" content="https://terre1997nce.github.io/BukaBoss/assets/bukaboss-preview.jpg">
   <meta property="og:image:alt" content="Kopi delivers a contract in the BukaBoss shoplot office.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="engine.js?v=8" defer></script>
-  <script src="sprites.js?v=8" defer></script>
-  <script src="pixel-art.js?v=8" defer></script>
-  <script src="life.js?v=8" defer></script>
-  <script src="app.js?v=8" defer></script>
+  <link rel="stylesheet" href="style.css?v=player-1.0.1">
+  <script src="engine.js?v=player-1.0.1" defer></script>
+  <script src="sprites.js?v=player-1.0.1" defer></script>
+  <script src="pixel-art.js?v=player-1.0.1" defer></script>
+  <script src="life.js?v=player-1.0.1" defer></script>
+  <script src="app.js?v=player-1.0.1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -32,33 +32,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" class="line"><path d="m10 3 .5-1h3L14 3l.5 2 2 .9 2.4-1.2 2.2 2.6-1.3 2.4.7 1.6 2 .8v3l-2.6.6-.8 1.6 1.1 2-2.5 2.3-2.1-1.4-1.8.7-.5 2.1h-3l-.6-2.4-1.9-.8-2 1.1-2.3-2.3 1.3-2.1-.7-1.9-2.3-.6v-3l2.5-.7.8-1.8-1.3-2.1L6 4.1l2.3 1.2 1.5-.7z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="11.8" r="3.3"/></svg>
       </button>
     </header>
-    <div id="review-bar" hidden>
-      <strong>Preview</strong>
-      <select id="jump" aria-label="Load a sample office"></select>
-      <select id="visit" aria-label="Visit a time in this sample">
-        <option value="">Jump to a moment</option>
-        <option value="501">07:22 · Wake up / cleaner</option>
-        <option value="531">08:37 · Arrivals</option>
-        <option value="4">09:08 · Coffee run</option>
-        <option value="555">09:30 · Traditional dress</option>
-        <option value="52">10:44 · Paper jam</option>
-        <option value="96">12:12 · Lunch</option>
-        <option value="139">13:38 · Toilet dash</option>
-        <option value="224">16:28 · Boss patrol</option>
-        <option value="262">17:44 · Deadline</option>
-        <option value="274">18:08 · Clocking out</option>
-        <option value="307">19:14 · Delivery / OT</option>
-        <option value="323">19:46 · Evening rain</option>
-        <option value="328">19:56 · Pickup bay</option>
-        <option value="370">21:20 · Burger stall</option>
-        <option value="437">23:34 · Security rounds</option>
-        <option value="465">02:30 · After midnight</option>
-      </select>
-      <span>Sample company · No saves</span>
-      <button id="pause" aria-label="Toggle preview clock">Resume</button>
-      <button id="skip">+5 min</button>
-      <button id="exit-review">Exit preview</button>
-    </div>
     <main>
       <section class="panel play" aria-label="Workplace">
         <div id="neighborhood">
@@ -155,7 +128,6 @@
     </main>
     <footer>
       <span class="saved"><span data-sprite="save" data-size="17"></span><span id="save-status">Autosave on</span></span>
-      <button id="preview"><span data-sprite="building" data-size="19"></span>Office preview</button>
       <button id="guide"><span data-sprite="book" data-size="21"></span>How to play</button>
     </footer>
   </div>

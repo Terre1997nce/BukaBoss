@@ -434,7 +434,7 @@ const OfficeLife=(()=>{
     motion.addEventListener('change',sync);
     ui.floor.onclick=()=>{const s=ui.state();room=(room+1)%Math.ceil((s.people.length+1)/6);inspect=null;sync()};
     canvas.addEventListener('click',e=>{
-      if(level<0&&!ui.preview)return;
+      if(level<0)return;
       const r=canvas.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*W,y=(e.clientY-r.y)/r.height*H;
       const distance=p=>Math.hypot(p.x-x,p.y-y);
       const actor=focus.filter(p=>distance(p)<25).sort((a,b)=>distance(a)-distance(b))[0];

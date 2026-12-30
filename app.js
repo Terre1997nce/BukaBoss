@@ -3,10 +3,7 @@
   const $ = id => document.getElementById(id);
   const G = Game, { cash } = G;
   const KEY = 'bukaboss.save.1';
-  const scenePreviews={'#review-life':[7,4],'#review-jobs':[7,4],'#review-office':[1,4],'#review-photo':[7,555],'#review-ride':[7,328]};
-  const scenePreview=scenePreviews[location.hash];
-  const review = !!scenePreview || ['#review','#review-sale','#review-executives','#review-hr','#review-events','#review-clients','#review-careers'].includes(location.hash);
-  let paused = review, major = false, bold = false, selected = 0;
+  let major = false, bold = false, selected = 0;
   let recruiting = 'admin', candidate, member;
   let section = 'overview', chosenPerk, inviteIndex;
   let state = G.fresh(), sound = true, music = true, clicks = true, reduced = false, tab = 'projects';
@@ -16,8 +13,8 @@
   const dialog = $('dialog');
   Kampung.playerBadge($('player-badge'));
   const life=OfficeLife.create($('district'),{
-    state:()=>state,paused:()=>!!modal||paused||!G.working(state),reduced:()=>reduced,
-    board:$('neighborhood'),caption:$('life-caption'),floor:$('life-floor'),verb:$('work-verb'),preview:review
+    state:()=>state,paused:()=>!!modal||!G.working(state),reduced:()=>reduced,
+    board:$('neighborhood'),caption:$('life-caption'),floor:$('life-floor'),verb:$('work-verb')
   });
   function expandScene(value) {
     $('neighborhood').classList.toggle('enlarged',value);
@@ -26,7 +23,7 @@
     b.setAttribute('aria-pressed',String(value));
     b.title=value?'Return to game':'Expand scene';
     b.setAttribute('aria-label',b.title);
-    for(const selector of ['header','aside','footer','#review-bar','.wallet']) document.querySelector(selector).inert=value;
+    for(const selector of ['header','aside','footer','.wallet']) document.querySelector(selector).inert=value;
     if(value)b.focus({preventScroll:true});
   }
   $('life-zoom').onclick=()=>expandScene(!document.body.classList.contains('watching'));
@@ -179,7 +176,6 @@
     $('sound').setAttribute('aria-label', $('sound').title);
   }
   function save() {
-    if (review) return;
     try {
       localStorage.setItem(KEY, JSON.stringify({ state, sound, music, clicks, reduced, lastTime }));
       lastSaved = Date.now();
@@ -353,7 +349,6 @@
     if(modal||state.phase!=='employee')return;
     if(!state.gigs?.current&&!G.startBonus(state))return;
     playing=state.gigs.current;
-    if(paused)pauseSample(false);
     $('bonus-board').replaceChildren();
     renderBonus(state);save();
     const board=$('bonus-board');
@@ -992,7 +987,6 @@
         `<div class="sale-goal"><b>${company() ? G.outstanding(s) ? 'Repay outstanding loans' : state.cash < G.SALE ? cash(G.SALE - s.cash) + ' more cash to sell' : s.won<G.MIN_WINS ? 'Win '+(G.MIN_WINS-s.won)+' more to sell' : 'Finish active projects to sell' : 'Open a company to earn stars'}</b>
         <div class="track"><div style="width:${company() ? Math.min(s.cash/G.SALE*100,100) : 0}%"></div></div>
         ${saleTerms}</div>`}
-      ${!ready && !review ? btn('previewSale','Try a sample sale · No saves','link sample-sale') : ''}
       ${invitation()}`;
   }
   function unlockView() {
@@ -1014,7 +1008,7 @@
   }
   function saleView() {
     const s = state, gain = G.prestigeGain(s);
-    return `${review ? '<div class="preview-label">Preview · Your career save stays untouched</div>' : ''}
+    return `
       <p>Sell <b>${G.offices[s.office].name}</b> for <b>${starsText(gain)}</b> and go straight into your next company.</p>
       <div class="sale-math">
         ${detail('Earnings bonus', '+' + bonus() + '% → +' + nextBonus() + '%')}
@@ -1297,7 +1291,6 @@
       document.body.classList.toggle('owner', owner);
       $('art').src = artPath(image);
       $('art').alt = owner ? 'The founder at ' + G.offices[s.office].name + ' in Kuala Lumpur' : 'An employee working at his desk in Kuala Lumpur';
-      if (review) $('jump').value = owner ? String(s.office) : '7';
       $('rewards').replaceChildren();
       $('scene-action').replaceChildren();
       setText('role', owner ? 'Founder' : 'Employee');
@@ -1380,7 +1373,7 @@
   }
   function tick() {
     const now = Date.now();
-    if (modal || paused || !G.working(state)) {
+    if (modal || !G.working(state)) {
       lastTime = now;
       return;
     }
@@ -1446,7 +1439,7 @@
       terminated: ['case', 'You’ve been terminated!', `
         <p>You hit <b>RM 5,000</b> in savings, just as the boss cut your position. What’s next?</p>
         ${state.gigs?.done?`<div class="shift-slip">${pixel('cat',40)}<span><strong>${cash(state.gigs.earned)} in bonus pay</strong>
-          <small>${state.gigs.done} ${state.gigs.done===1?'job':'jobs'} · ${state.gigs.tips} ${state.gigs.tips===1?'tip':'tips'}${review?'':' · '+duration(state.time)+' to goal'}</small></span></div>`:''}
+          <small>${state.gigs.done} ${state.gigs.done===1?'job':'jobs'} · ${state.gigs.tips} ${state.gigs.tips===1?'tip':'tips'} · ${duration(state.time)} to goal</small></span></div>`:''}
         <p>Invest your savings as company cash, or keep your money and upgrades at another job.</p>
         ${state.stars ? '<p>Prestige adds ' + cash(G.capital(state.stars)-G.TARGET) + ' when you open.</p>' : ''}
         ${btn('open', 'Buka Company · ' + cash(state.cash+G.capital(state.stars)-G.TARGET), 'primary')}
@@ -1479,7 +1472,6 @@
         <p><b>Work.</b> Tap the scene, use the work button or press Space. Pay keeps coming automatically. A full day takes nine minutes, with a shorter night. Lunch, deliveries and burger shifts keep the same pay.</p>
         <p><b>Bonus jobs.</b> Serve a kopi order, sort invoices or match parcels. Salary continues during each job. Finish for a guaranteed payout and earn a tip for accuracy. You can put a job aside and resume later. The next job arrives in 30 seconds. Your first three Work taps each cut four seconds off that wait. Old loans take the usual share.</p>
         <p><b>Office life.</b> Look for your gold cat ears and teal headphones. Tap staff to see their names and activities. Switch floors as your team grows. Breaks and overtime leave project odds, timers and payroll unchanged.</p>
-        <p><b>Team photo.</b> In Office preview, choose Employee and jump to Traditional dress. Tap your colleagues to see what they’re wearing. Try Pickup bay for a rainy delivery.</p>
         <p><b>Save RM 5,000.</b> When your job ends, open a company or keep saving at another job. All savings become company cash when you open.</p>
         <p><b>Take projects.</b> Pick a contract and wait for its timer. The green amount is the possible gain, the red amount is the possible loss.</p>
         <p><b>Milestones & events.</b> Milestones pay automatically. After three results, look for an event banner above your offers. It changes the payout for matching wins over the next two signings. Tap Milestones to see your progress.</p>
@@ -1532,8 +1524,8 @@
         <div class="setting">Reduce motion<button class="secondary" data-action="motion" aria-pressed="${reduced}">${reduced ? 'On' : 'Off'}</button></div>
         <div class="setting">${btn('legacy','Prestige','link')}<strong>+${bonus()}%</strong></div>
         <div class="setting">Bankruptcies<strong>${state.failures}</strong></div>
-        <div class="setting">${btn('guide','How to play','link')}${review ? btn('resetPreview','Reload sample','link') : btn('reset','Reset game','link danger')}</div>
-        <p class="desc">${review ? 'Preview changes are temporary.' : 'Progress saves automatically in this browser.'} Game paused.</p>`],
+        <div class="setting">${btn('guide','How to play','link')}${btn('reset','Reset game','link danger')}</div>
+        <p class="desc">Progress saves automatically in this browser. Game paused.</p>`],
       reset: ['flag', 'Reset game?', `
         <p>This erases your savings, company, upgrades and all prestige bonuses on this browser.</p>
         ${btn('erase','Erase all progress','secondary danger')}${btn('settings','Cancel','primary')}`],
@@ -1608,7 +1600,6 @@
         return show('clients');
       case 'startClient':
         if(!G.startClient(state,clientIndex,clientBold))return;
-        if(paused)pauseSample(false);
         deliver();effect('buy');notify(state.log[0].message);break;
       case 'careers':return show('roster');
       case 'promote':
@@ -1634,7 +1625,6 @@
       case 'saveHr': {
         const prefs=id==='pauseHr'?{...state.hr,enabled:false}:readHr();
         if (!G.configureHr(state,prefs)) return;
-        if (prefs.enabled && paused) pauseSample(false);
         notify(prefs.enabled?'HR hiring on · '+cash(prefs.budget)+'/mo budget':'HR hiring paused');
         break;
       }
@@ -1663,7 +1653,6 @@
         if (forced()) return;
         const prefs=id==='saveAuto'? readPolicy():{...state.auto,enabled:false};
         if (!G.configureManager(state,prefs)) return;
-        if (prefs.enabled && paused) pauseSample(false);
         notify(prefs.enabled ? 'Auto projects on · '+cash(G.managerBudget(state).reserve)+' reserved.' : 'Auto projects off. Signed work will finish.');
         break;
       }
@@ -1682,7 +1671,6 @@
       case 'partPay':
         if (!G.repay(state,id==='payAll'?G.outstanding(state):Math.floor(state.cash*50)/100)) return;
         effect('buy'); render(); save(); return show('finances');
-      case 'previewSale': return switchMode('#review-sale');
       case 'unlock':
         if (!G.unlock(state,chosenPerk.id)) return;
         effect('buy'); render(); save();
@@ -1706,7 +1694,6 @@
       case 'internal':
         if (!G.start(state, selected, Math.random, id === 'outsource',false,bold)) return;
         deliver();
-        if (paused) pauseSample(false);
         effect('buy'); break;
       case 'open':
         if (!G.open(state)) return;
@@ -1714,7 +1701,6 @@
       case 'rehire': G.rehire(state); effect('buy'); break;
       case 'restart':
         state=G.restart(state); break;
-      case 'resetPreview': loadSample(Number($('jump').value)); return;
       case 'erase': state = G.fresh(); break;
       case 'setFocus':
         if (!G.chooseFocus(state,chosenFocus())) return;
@@ -1767,7 +1753,6 @@
     if(d.reply){
       if(G.answer(state,clientRun(clientIndex),d.reply)){
         effect('buy');notify(state.log[0].message);
-        if(paused)pauseSample(false);
         close();
       }
       return;
@@ -1823,7 +1808,6 @@
       }
       if (d.job !== undefined && G.start(state, Number(d.job), Math.random, false, d.repeat !== undefined, bold)) {
         deliver();
-        if (paused) pauseSample(false);
         effect('buy');
         if (innerWidth <= 900) notify(G.jobs[d.job].name + ' started.');
       }
@@ -1855,148 +1839,8 @@
   });
   window.addEventListener('pagehide', () => { soundtrack?.pause(); tick(); save(); });
   window.addEventListener('pageshow',syncMusic);
-  function pauseSample(value) {
-    paused = value;
-    lastTime = Date.now();
-    setText('pause', paused ? 'Resume' : 'Pause');
-    $('pause').setAttribute('aria-pressed', paused);
-    life.sync();
-  }
-  function loadSample(level) {
-    if (dialog.open) { dialog.close(); modal = ''; }
-    clearTimeout(toastId);
-    $('toast').classList.remove('show');
-    pauseSample(true);
-    bold=false;
-    const crisis=level===6, employee=level===7, veteran=level===8, executives=level===9, hiring=level===10, events=level===11;
-    const stories=level===12,careers=level===13;
-    state=G.fresh(veteran ? 35 : 0);
-    paneKey=panelKey=null;
-    if (employee) {
-      render(); $('jump').value='7'; return;
-    }
-    if (crisis || veteran) level=0;
-    if (executives || hiring) level=3;
-    if (events||stories||careers) level=1;
-    G.advance(state,5000);
-    state.cash=executives?256000:[5000,65000,260000,1000000,4300000,7500000][level];
-    G.open(state,events?()=>0:Math.random);
-    state.log=[];
-    for (let i=0;i<level;i++) G.upgrade(state);
-    const count=[crisis ? 2 : 0,4,6,9,13,15][level];
-    for (let k=0;k<count;k++) {
-      const role=G.roles[k<Math.min(5,G.roles.length) && G.roles[k].office<=level ? k : (k%2?1:2)];
-      const options=G.shortlist(state,role.id);
-      const choice=options.find(p=>G.traits[p.trait].good===(role.field || (state.staff%2?'Brand':'Tech')));
-      G.hire(state,role.id,choice.uid);
-    }
-    state.won=events?0:veteran?24:[0,6,14,28,54,92][level];
-    state.lost=Math.floor(state.won*.65);
-    // The sample budgets already include their historical milestone cash.
-    state.cash-=state.accounts.bonuses;
-    state.accounts.goals=G.goals.filter(g=>g.met(state)).map(g=>g.id);
-    state.accounts.bonuses=G.goals.filter(g=>g.met(state)).reduce((sum,g)=>sum+g.reward,0);
-    state.accounts.capital-=state.accounts.bonuses;
-    state.log=[{...fullTime(),message:'Preview only · No career progress is changed.',tone:'goal'},
-      {...fullTime(),message:'Use +5 min to advance a sample, or start a project.'}];
-    tab=level || crisis ? 'team':'projects'; major=level>=2;
-    if (crisis) { state.cash=state.accounts.capital=1; G.advance(state,1); }
-    if (executives || hiring) {
-      const candidate=G.shortlist(state,'ceo').find(p=>G.traits[p.trait].good==='Tech');
-      G.hire(state,'ceo',candidate.uid);
-    }
-    if (hiring) {
-      G.hire(state,'hr',G.shortlist(state,'hr')[1].uid);
-      const targets=Object.fromEntries(G.hiringRoles.map(r=>[r.id,state.team[r.id]]));
-      targets.marketing++;targets.developer++;targets.manager++;
-      state.hr={...state.hr,targets,budget:G.monthlyGross(state)+8000};
-      state.log.unshift({...fullTime(),message:'Open HR hiring. Try a larger budget to fill all three desks.',tone:'goal'});
-    }
-    if (executives) {
-      state.loans=G.lenders.map((d,id)=>({id,balance:d.amount}));
-      state.creditStep=state.loans.length;
-      state.accounts.borrowed=G.outstanding(state);
-      state.cash+=state.accounts.borrowed;
-      G.start(state,4);
-      state.log.unshift({...fullTime(),message:'Try CFO auto-pay and CEO network under Team.',tone:'goal'});
-    }
-    if (veteran) {
-      state.legacy.best=5;
-      state.legacy.alumni=G.roles.map((r,i)=>G.shortlist(state,r.id)[i%3]);
-    }
-    if (events) {
-      tab='projects';
-      G.start(state,0,()=>0,false,true);
-      G.advance(state,270,false,()=>0);
-    }
-    if(stories||careers){
-      G.hire(state,'hr',G.shortlist(state,'hr')[0].uid);
-      const [a,b,c]=state.people;
-      Object.assign(a,{xp:14,rank:0});
-      Object.assign(b,{xp:32,rank:1,party:true});
-      Object.assign(c,{xp:125,rank:3});
-      state.accounts.promotions=4;
-      state.time=4;
-      if(stories){
-        tab='projects';
-        state.accounts.clients[0]={stage:1,net:1150,extras:0,attempts:1};
-        G.startClient(state,0,false,()=>.4);
-        G.advance(state,state.active[0].askAt-state.time);
-      }
-      render();$('jump').value=stories?'12':'13';
-      clientIndex=0;clientBold=false;
-      return show(stories?'clients':'roster');
-    }
-    render();
-    if (crisis || veteran || executives || hiring || events) $('jump').value=crisis?'6':veteran?'8':executives?'9':hiring?'10':'11';
-  }
-  function switchMode(dest) {
-    if (!review) save();
-    location.hash = review ? '' : dest === '#review-sale' ? dest : 'review';
-    location.reload();
-  }
-  $('preview').onclick = $('exit-review').onclick = switchMode;
   initPerks();
-  if (review) {
-    try {
-      const saved=JSON.parse(localStorage.getItem(KEY));
-      sound=saved?.sound!==false; music=saved?.music!==false; clicks=saved?.clicks!==false; reduced=!!saved?.reduced;
-    } catch { /* Preview works without storage. */ }
-    document.body.classList.add('review');
-    $('preview').hidden = true;
-    $('review-bar').hidden = false;
-    $('jump').innerHTML = G.offices.map((o,i) => `<option value="${i}">${i+1}. ${o.name}</option>`).join('')+
-      '<option value="6">Cash crisis</option><option value="7">Employee</option><option value="8">Veteran founder</option><option value="9">Executives</option><option value="10">HR hiring</option><option value="11">Business events</option><option value="12">Client requests</option><option value="13">Staff careers</option>';
-    $('jump').onchange = () => loadSample(Number($('jump').value));
-    $('visit').onchange=()=>{
-      if(!$('visit').value||!G.working(state))return;
-      const target=Number($('visit').value);
-      $('visit').value='';
-      // Move only the sample clock. Its original horizons and budget stay intact.
-      const delta=target-state.time;
-      if(state.gigs)state.gigs.ready+=delta;
-      state.time=target;
-      state.active.forEach(j=>{j.due+=delta;if(j.askAt!=null)j.askAt+=delta});
-      if(state.hr.enabled)state.hr.next+=delta;
-      pauseSample(false);render();
-    };
-    $('pause').onclick = () => { tick(); pauseSample(!paused); };
-    $('skip').onclick = () => {
-      if (modal) return;
-      tick();
-      if (!modal) { G.advance(state,300); lastTime=Date.now(); render(); }
-    };
-    setText('save-status', 'Preview · No saves');
-    loadSample(scenePreview?scenePreview[0]:location.hash==='#review-clients'?12:location.hash==='#review-careers'?13:location.hash==='#review-events'?11:location.hash==='#review-hr'?10:location.hash==='#review-executives'?9:G.worldLevel);
-    if(scenePreview){
-      $('visit').value=String(scenePreview[1]);$('visit').onchange();
-      if(location.hash==='#review-jobs')openBonus();
-    }
-    if (location.hash === '#review-sale') {
-      G.regions.slice(1).forEach(i => G.openBranch(state,i));
-      render(); show('sell');
-    }
-  } else load();
+  load();
   preferences();
   render();
   save();
