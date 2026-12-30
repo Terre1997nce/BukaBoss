@@ -26,6 +26,16 @@ const sprites = (() => {
     oval(17,19.5,13,6,gold,ink)+oval(17,19,7,2.6,'#ffab25')+group('translate(13 14) scale(.72)',coin)+group('translate(13 -14)',path('M24 16Q24 23 31 24Q24 24 24 31Q24 24 17 24Q24 23 24 16Z',gold,ink,2));
   const a={
     cat,coin,coins:money,
+    tea:path('M29 18L34 3H44',pink,ink,4)+path('M8 11H38L35 39Q34 44 24 44H20Q11 44 11 39Z','#faa14a')+
+      path('M9 13H37L36 21Q30 18 25 22T10 22Z',paper,'none')+oval(23,12,15,4,'#ffd88c',ink)+
+      line('M15 22L17 36',paper,3)+group('translate(7 8) scale(.77)',smile(24,27)),
+    lime:path('M9 14H39L35 39Q34 44 24 44H20Q12 44 12 39Z','#72dfbb')+
+      oval(24,14,15,4,'#fffeda',ink)+line('M21 15L16 3H7','#654034',4)+
+      dot(35,12,9,'#9ede58',ink)+dot(35,12,6,'#eff78a')+line('M30 12H40M35 7V17',paper,2)+
+      group('translate(6 9) scale(.77)',smile(24,26)),
+    parcel:path('M4 13L24 4L44 13V36L24 45L4 36Z','#ee9c59')+path('M4 13L24 4L44 13L24 22Z','#ffda8f')+
+      path('M4 13L24 22V45L4 36Z','#ffbd6c')+path('M13 9L20 6L39 15V25L32 28V18Z',paper,ink,1.7)+
+      line('M9 27L18 31M9 32L14 34','#894131',2.5),
     case:box(15,6,18,14,4,orange)+box(4,13,40,29,6,'#de7c37')+box(4,12,40,18,5,'#ffb957')+box(19,25,10,10,2,gold)+line('M10 17H25',paper),
     moon:path('M19 5A19 19 0 1 0 43 29Q17 34 19 5Z',gold)+line('M9 26q3 4 6 0 M19 31q3 4 6 0')+path('M34 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',paper),
     sun:Array.from({length:8},(_,i)=>group('rotate('+i*45+' 24 24)',line('M24 2V6',ink,3.6))).join('')+dot(24,24,13.5,gold,ink)+smile(24,24),

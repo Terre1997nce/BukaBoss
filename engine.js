@@ -391,7 +391,92 @@ const Game = (() => {
     return true;
   }
   function work(s) {
-    return s.phase==='employee' ? employeeIncome(s,pay(s,'click')) : 0;
+    if(s.phase!=='employee')return 0;
+    if(s.gigs?.ready>s.time&&s.gigs.boosts>0){
+      s.gigs.ready=Math.max(s.time,s.gigs.ready-BONUS_STEP);
+      s.gigs.boosts--;
+    }
+    return employeeIncome(s,pay(s,'click'));
+  }
+  // Optional employee jobs. Only a completed board pays, so time away never
+  // generates bonus income or changes the normal salary forecast.
+  const bonusJobs=[
+    {kind:'kopi',name:'Kopi run',icon:'coffee'},
+    {kind:'sort',name:'Invoice rush',icon:'log'},
+    {kind:'pairs',name:'Parcel pairs',icon:'parcel'}
+  ];
+  const BONUS_WAIT=30,BONUS_STEP=4;
+  const tipChances=(kind,job)=>(kind==='pairs'?2:0)-(job?.mistakes||0);
+  function bonusOffer(s){
+    const g=s.gigs,offer=bonusJobs[(g?.done||0)%bonusJobs.length];
+    const chances=tipChances(offer.kind,g?.current);
+    return {...offer,base:round(180*rate(s)),tip:chances>=0?round(60*rate(s)):0,chances,boosts:g?.boosts||0,
+      wait:Math.max(0,(g?.ready||0)-s.time),current:g?.current,last:g?.last};
+  }
+  function startBonus(s,random=Math.random){
+    if(s.phase!=='employee')return false;
+    const {kind,wait,current}=bonusOffer(s);
+    if(wait||current)return false;
+    const pick=n=>Math.floor(random()*n);
+    const shuffle=items=>{
+      for(let i=items.length-1;i>0;i--){
+        const j=pick(i+1);
+        [items[i],items[j]]=[items[j],items[i]];
+      }
+      return items;
+    };
+    let items;
+    if(kind==='kopi'){
+      items=shuffle([0,1,2]);
+      items.push(items[pick(2)]);
+    }else if(kind==='sort'){
+      items=shuffle([0,1,2,3].map(i=>10+i*22+pick(22)));
+      if(items.every((n,i)=>!i||n>items[i-1]))items.reverse();
+    }else items=shuffle([0,0,1,1,2,2]);
+    s.gigs??={done:0,ready:0,earned:0,tips:0};
+    s.gigs.current={items,solved:[],flipped:[],mistakes:0,wrong:-1};
+    return true;
+  }
+  function playBonus(s,index){
+    const {kind,name,base,tip,current:job}=bonusOffer(s);
+    if(s.phase!=='employee'||!job||!Number.isInteger(index))return null;
+    const {items,solved}=job;
+    if(index<0||index>=(kind==='kopi'?3:items.length)||(kind!=='kopi'&&solved.includes(index)))return null;
+    job.wrong=-1;
+    if(kind==='pairs'){
+      // Leave missed cards visible until the next pick. No timed turns.
+      if(job.flipped.length===2)job.flipped=[];
+      if(job.flipped[0]===index)return null;
+      job.flipped.push(index);
+      if(job.flipped.length===2){
+        if(items[job.flipped[0]]===items[index]){
+          solved.push(...job.flipped);
+          job.flipped=[];
+        }else job.wrong=index;
+      }
+    }else if(kind==='kopi'){
+      if(index===items[solved.length])solved.push(index);
+      else job.wrong=index;
+    }else{
+      const lowest=Math.min(...items.filter((_,i)=>!solved.includes(i)));
+      if(items[index]===lowest)solved.push(index);
+      else job.wrong=index;
+    }
+    if(job.wrong!==-1)job.mistakes++;
+    if(solved.length<items.length)return {complete:false,wrong:job.wrong!==-1};
+    const earnedTip=tipChances(kind,job)>=0?tip:0;
+    const gross=round(base+earnedTip),before=idleWait(s);
+    s.gigs.done++;
+    s.gigs.earned=round(s.gigs.earned+gross);
+    s.gigs.tips+=Number(earnedTip>0);
+    s.gigs.current=null;
+    s.gigs.ready=s.time+BONUS_WAIT;
+    s.gigs.boosts=3;
+    log(s,name+' · +'+cash(gross)+(earnedTip?' including '+cash(earnedTip)+' tip':''),'win');
+    const net=employeeIncome(s,gross);
+    const last={gross,net,paid:round(gross-net),tip:earnedTip,saved:before-idleWait(s)};
+    s.gigs.last=last;
+    return {complete:true,...last};
   }
   function buy(s, i) {
     if (s.phase !== 'employee' || !perks[i] || s.levels[i] >= 5 || s.cash < price(s, i)) return false;
@@ -408,6 +493,7 @@ const Game = (() => {
   function open(s,random=Math.random) {
     if (!(s.phase === 'terminated' || (s.phase === 'employee' && s.rehired)) || s.debt || s.cash < TARGET) return false;
     s.phase = 'owner';
+    delete s.gigs;
     s.cash = round(s.cash + capital(s.stars) - TARGET);
     s.office = openingOffice(s);
     s.accounts = accounts(s,random);
@@ -957,6 +1043,7 @@ const Game = (() => {
     }
   }
   return { TARGET, SALE, perks, offices, jobs, roles, cash, price, pay, slots, working,
+    BONUS_WAIT, BONUS_STEP, bonusOffer, startBonus, playBonus,
     goals,events,eventOf,currentEvent,eventTerms,focuses,focusOf,chooseFocus,
     legacies, has, unlock, available, capital, openingOffice, earned, wage, canInvite, invite, stopRepeat,
     milestone, seats, impact, round, major, batchSize, odds, slip, staffRate, PAY_PERIOD, MIN_WINS, idleWait, upgradeWait, upgradeForecast,

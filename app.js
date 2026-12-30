@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const G = Game, { cash } = G;
   const KEY = 'bukaboss.save.1';
-  const scenePreviews={'#review-life':[7,4],'#review-office':[1,4],'#review-photo':[7,555],'#review-ride':[7,328]};
+  const scenePreviews={'#review-life':[7,4],'#review-jobs':[7,4],'#review-office':[1,4],'#review-photo':[7,555],'#review-ride':[7,328]};
   const scenePreview=scenePreviews[location.hash];
   const review = !!scenePreview || ['#review','#review-sale','#review-executives','#review-hr','#review-events'].includes(location.hash);
   let paused = review, major = false, bold = false, selected = 0;
@@ -278,7 +278,113 @@
     setText('current', cash(savings));
     $('progress').setAttribute('aria-valuenow', savings);
     $('fill').style.width = savings / G.TARGET * 100 + '%';
+    renderBonus(s);
   }
+  // Keep the board inline so salary, the animated office and upgrades stay live.
+  const drinks=[['coffee','Kopi'],['tea','Teh'],['lime','Limau']];
+  const contents=[['cat','Kopi the cat'],['rocket','Rocket'],['star','Star']];
+  let playing=null;
+  function renderBonus(s){
+    const offer=G.bonusOffer(s),job=offer.current,button=$('bonus-job'),board=$('bonus-board');
+    const active=!!job&&job===playing&&s.phase==='employee';
+    board.hidden=!active;
+    $('employee-actions').hidden=active;
+    if(active){
+      if(!board.childElementCount)drawBonus(offer);
+      return;
+    }
+    const {kind,base,tip,icon:art,name,wait,last,boosts}=offer;
+    const key=[kind,base,tip,!!job,!!wait,last?.gross,last?.net,last?.saved].join('.');
+    if(button.dataset.offer!==key){
+      button.dataset.offer=key;
+      button.disabled=wait>0;
+      const title=wait?'+'+cash(last.net)+(last.saved?' · '+duration(last.saved)+' saved':''):name;
+      button.innerHTML=pixel(wait?'coins':art,40)+'<span class="bonus-copy"><small>'+
+        (wait?'Job complete':job?'Resume job':'Bonus job')+'</small><strong>'+title+'</strong></span>'+
+        (wait?'<span class="bonus-payout"><b id="bonus-clock"></b><span id="bonus-skip"></span></span><i></i>':
+          '<span class="bonus-payout">'+(tip?'Up to':'Pays')+'<b>'+cash(G.round(base+tip))+'</b></span><span class="bonus-go">›</span>');
+    }
+    if(wait){
+      setText('bonus-clock','Next in '+wait+'s');
+      setText('bonus-skip',boosts?$('work-verb').textContent+' −'+Math.min(wait,G.BONUS_STEP)+'s ×'+Math.min(boosts,Math.ceil(wait/G.BONUS_STEP)):name);
+      button.style.setProperty('--ready',100*(1-wait/G.BONUS_WAIT)+'%');
+    }
+  }
+  function drawBonus({kind,name,base,tip,chances:tipsLeft,current:job}){
+    const {items,solved,wrong,flipped}=job;
+    const progress=solved.length,board=$('bonus-board');
+    const focus=board.contains(document.activeElement)?document.activeElement.dataset.pick:undefined;
+    const pairs=kind==='pairs';
+    let hint,tiles,ticket='';
+    const choice=(i,label,body,style='',off=false)=>
+      `<button data-pick="${i}" class="${style}" aria-label="${label}" ${off?'disabled':''}>${body}</button>`;
+    if(kind==='kopi'){
+      hint=wrong<0?'Serve the drinks from left to right.':'Next up is '+drinks[items[progress]][1]+'. Try again.';
+      ticket='<div class="drink-order">'+items.map((id,i)=>{
+        const [img,label]=drinks[id];
+        return `<span class="${i<progress?'served':i===progress?'due':''}">${i<progress?'<b>✓</b>':pixel(img,23)}${label}</span>`;
+      }).join('')+'</div>';
+      tiles=drinks.map(([img,label],i)=>choice(i,label,pixel(img,32)+label,i===wrong?'miss':'')).join('');
+    }else if(kind==='sort'){
+      hint=wrong<0?'File the invoices from lowest to highest.':'A smaller invoice number is still waiting.';
+      tiles=items.map((n,i)=>choice(i,'Invoice '+n,solved.includes(i)?'✓':'#'+n,
+        solved.includes(i)?'done':wrong===i?'miss':'',solved.includes(i))).join('');
+    }else{
+      hint=wrong>=0?'No match. Pick a parcel to try again.':'Find three matching pairs. Flip two parcels.';
+      tiles=items.map((id,i)=>{
+        const done=solved.includes(i),up=flipped.includes(i),[img,label]=contents[id];
+        return choice(i,'Parcel '+(i+1)+(done?' matched':up?' · '+label:''),pixel(done||up?img:'parcel',32),
+          done?'done':up?wrong>=0?'miss':'due':'',done);
+      }).join('');
+    }
+    const tipText=tipsLeft<0?'Finish for base pay':pairs?'Tip · '+tipsLeft+(tipsLeft===1?' miss':' misses')+' left':'Tip for no mistakes';
+    board.innerHTML=`<div class="bonus-title"><strong>${name}</strong><span>${cash(base)}${tipsLeft>=0?' + '+cash(tip)+' tip':''}</span>
+      <button class="icon-button" id="park-job" aria-label="Save job for later" title="Save job for later">${icon('close')}</button></div>
+      <div class="bonus-hint${wrong>=0?' incorrect':''}" role="status">${hint}</div>${ticket}
+      <div class="bonus-tiles ${kind}">${tiles}</div>
+      <div class="bonus-foot"><span>${tipText}</span><span>${pairs?progress/2+' / 3 pairs':progress+' / '+items.length}</span></div>`;
+    if(focus!==undefined){
+      const choices=board.querySelectorAll('[data-pick]');
+      (choices[focus]?.disabled?board.querySelector('[data-pick]:enabled'):choices[focus])?.focus({preventScroll:true});
+    }
+  }
+  function openBonus(){
+    tick();
+    if(modal||state.phase!=='employee')return;
+    if(!state.gigs?.current&&!G.startBonus(state))return;
+    playing=state.gigs.current;
+    if(paused)pauseSample(false);
+    $('bonus-board').replaceChildren();
+    renderBonus(state);save();
+    const board=$('bonus-board');
+    board.querySelector('[data-pick]').focus({preventScroll:true});
+    board.scrollIntoView({block:'nearest'});
+  }
+  $('bonus-job').onclick=openBonus;
+  function parkBonus(){
+    playing=null;renderBonus(state);
+    $('bonus-job').focus({preventScroll:true});
+  }
+  $('bonus-board').onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled)return;
+    if(button.id==='park-job')return parkBonus();
+    tick();
+    if(modal||state.phase!=='employee')return;
+    const result=G.playBonus(state,Number(button.dataset.pick));
+    if(!result)return;
+    if(!result.complete){
+      drawBonus(G.bonusOffer(state));save();return;
+    }
+    playing=null;
+    render();save();effect('win');
+    if(!modal){
+      $('work').focus({preventScroll:true});
+      coinDrop(3);reward('+'+cash(result.net));
+      notify(result.paid?cash(result.net)+' saved · '+cash(result.paid)+' repaid':
+        cash(result.gross)+' earned'+(result.tip?' · Includes '+cash(result.tip)+' tip':''));
+    }
+  };
   const artPath = image => window.BUKA_ART?.[image] || 'assets/' + image + '.webp';
   const saleBonus = () => 10 * G.prestigeGain(state);
   const nextBonus = () => bonus() + saleBonus();
@@ -1101,9 +1207,9 @@
     const points = G.available(s);
     $('point-count').hidden = !points || allPerks();
     setText('point-count',String(points));
+    life.sync();
     if (owner) renderCompany();
     else renderEmployee();
-    life.sync();
     if (logTop !== s.log[0]) {
       logTop = s.log[0];
       $('log').innerHTML = renderLog(false);
@@ -1226,6 +1332,8 @@
     const pages = {
       terminated: ['case', 'You’ve been terminated!', `
         <p>You hit <b>RM 5,000</b> in savings, just as the boss cut your position. What’s next?</p>
+        ${state.gigs?.done?`<div class="shift-slip">${pixel('cat',40)}<span><strong>${cash(state.gigs.earned)} in bonus pay</strong>
+          <small>${state.gigs.done} ${state.gigs.done===1?'job':'jobs'} · ${state.gigs.tips} ${state.gigs.tips===1?'tip':'tips'}${review?'':' · '+duration(state.time)+' to goal'}</small></span></div>`:''}
         <p>Invest your savings as company cash, or keep your money and upgrades at another job.</p>
         ${state.stars ? '<p>Prestige adds ' + cash(G.capital(state.stars)-G.TARGET) + ' when you open.</p>' : ''}
         ${btn('open', 'Buka Company · ' + cash(state.cash+G.capital(state.stars)-G.TARGET), 'primary')}
@@ -1253,6 +1361,7 @@
         ${btn('close','Got it','primary')}`],
       guide: ['book', 'How to play', `
         <p><b>Work.</b> Tap the scene, use the work button or press Space. Pay keeps coming automatically. A full day takes nine minutes, with a shorter night. Lunch, deliveries and burger shifts keep the same pay.</p>
+        <p><b>Bonus jobs.</b> Serve a kopi order, sort invoices or match parcels. Salary continues during each job. Finish for a guaranteed payout and earn a tip for accuracy. You can put a job aside and resume later. The next job arrives in 30 seconds. Your first three Work taps each cut four seconds off that wait. Old loans take the usual share.</p>
         <p><b>Office life.</b> Look for your gold cat ears and teal headphones. Tap staff to see their names and activities. Switch floors as your team grows. Breaks and overtime leave project odds, timers and payroll unchanged.</p>
         <p><b>Team photo.</b> In Office preview, choose Employee and jump to Traditional dress. Tap your colleagues to see what they’re wearing. Try Pickup bay for a rainy delivery.</p>
         <p><b>Save RM 5,000.</b> When your job ends, open a company or keep saving at another job. All savings become company cash when you open.</p>
@@ -1568,6 +1677,9 @@
     }
   });
   document.addEventListener('keydown', e => {
+    if(e.key==='Escape'&&!modal&&state.phase==='employee'&&!$('bonus-board').hidden&&!document.body.classList.contains('watching')){
+      effect('tap');parkBonus();return;
+    }
     if (modal || e.code !== 'Space' || state.phase !== 'employee' || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest('input,select,summary') || (e.target.closest('button:not(#work)') && e.target.matches(':focus-visible'))) return;
     e.preventDefault();
@@ -1689,6 +1801,7 @@
       $('visit').value='';
       // Move only the sample clock. Its original horizons and budget stay intact.
       const delta=target-state.time;
+      if(state.gigs)state.gigs.ready+=delta;
       state.time=target;
       state.active.forEach(j=>j.due+=delta);
       if(state.hr.enabled)state.hr.next+=delta;
@@ -1704,6 +1817,7 @@
     loadSample(scenePreview?scenePreview[0]:location.hash==='#review-events'?11:location.hash==='#review-hr'?10:location.hash==='#review-executives'?9:G.worldLevel);
     if(scenePreview){
       $('visit').value=String(scenePreview[1]);$('visit').onchange();
+      if(location.hash==='#review-jobs')openBonus();
     }
     if (location.hash === '#review-sale') {
       G.regions.slice(1).forEach(i => G.openBranch(state,i));

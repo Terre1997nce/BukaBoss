@@ -14,12 +14,12 @@
   <meta property="og:image:alt" content="Kopi delivers a contract in the BukaBoss shoplot office.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=6">
-  <script src="engine.js?v=6" defer></script>
-  <script src="sprites.js?v=6" defer></script>
-  <script src="pixel-art.js?v=6" defer></script>
-  <script src="life.js?v=6" defer></script>
-  <script src="app.js?v=6" defer></script>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script src="engine.js?v=7" defer></script>
+  <script src="sprites.js?v=7" defer></script>
+  <script src="pixel-art.js?v=7" defer></script>
+  <script src="life.js?v=7" defer></script>
+  <script src="app.js?v=7" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -90,9 +90,13 @@
             </div>
             <div class="track" id="progress" role="progressbar" aria-label="Savings for your company" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0"><div id="fill"></div></div>
             <div id="idle-eta"></div>
-            <button class="primary work" id="work">
-              <span data-sprite="hand" data-size="37"></span><span id="work-verb">Work</span> <span class="increment" id="per-click">+RM 1</span><kbd>Space</kbd>
-            </button>
+            <div id="employee-actions">
+              <button class="primary work" id="work">
+                <span data-sprite="hand" data-size="37"></span><span id="work-verb">Work</span> <span class="increment" id="per-click">+RM 1</span><kbd>Space</kbd>
+              </button>
+              <button id="bonus-job" aria-controls="bonus-board"></button>
+            </div>
+            <section id="bonus-board" aria-label="Bonus job" hidden></section>
             <button class="primary mint" id="open" hidden>Buka Company</button>
           </div>
           <div id="owner-panel" hidden>

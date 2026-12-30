@@ -1199,6 +1199,92 @@ body:not(.owner) .scene{flex:none;aspect-ratio:2}
 #life-zoom .line{width:18px;height:18px}
 #life-zoom[aria-pressed=true]{background:#c66b49}
 #life-zoom:hover,#life-floor:hover{background:#966046}
+
+/* Extra shifts share the work area. The salary clock stays visible during play. */
+#employee-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0 4px;container-type:inline-size}
+#employee-actions .work{margin:0;min-width:0;font-size:34px;gap:7px}
+#employee-actions .work .increment{font-size:24px}
+#employee-actions .work .pixel{width:30px;height:30px}
+#employee-actions .work kbd{position:static;transform:none;font-size:10px;padding:4px}
+#bonus-job{display:flex;align-items:center;gap:9px;position:relative;overflow:hidden;padding:8px 12px;
+  text-align:left;border:3px solid var(--ink);border-radius:16px;background:linear-gradient(#c6f9e9,#83e2c3);
+  box-shadow:0 4px var(--ink),inset 0 3px #f0fff8,inset 0 -5px #4ab595;line-height:1.1}
+#bonus-job:enabled:hover{filter:brightness(1.04)}
+#bonus-job:enabled:active,.bonus-tiles button:enabled:active{transform:translateY(3px);box-shadow:inset 0 2px #49302b33}
+.bonus-copy,.bonus-payout{display:grid;gap:3px}
+.bonus-copy small{color:#126053;text-transform:uppercase;font-size:10px;font-weight:1000;letter-spacing:.8px}
+.bonus-copy strong{font:400 25px/.98 var(--pixel)}
+.bonus-payout,#bonus-clock{margin-left:auto;text-align:right;color:#12574b;white-space:nowrap;font-size:11px;font-weight:900}
+.bonus-payout b{font-size:15px;font-weight:1000}
+.bonus-go{font-size:25px;font-weight:1000}
+#bonus-job:disabled{background:#e9f9f2;box-shadow:none;border:2px solid #88b6a4;opacity:1;padding-bottom:11px}
+#bonus-job:disabled .bonus-copy strong{font-size:21px}
+#bonus-job i{position:absolute;bottom:0;left:0;background:#3ec399;width:var(--ready);height:5px}
+#bonus-board{margin-top:12px;border:2px solid var(--ink);border-radius:15px;background:#ebfbf4;padding:10px 14px;color:var(--ink)}
+.shift-slip{display:flex;align-items:center;gap:12px;border:2px dashed #6bb298;background:#e5faee;padding:10px 13px;border-radius:13px;color:#095946}
+.shift-slip strong,.shift-slip small{display:block;font-weight:900}
+.shift-slip small{font-size:13px;color:var(--ink);margin-top:2px}
+.bonus-title,.bonus-foot,.drink-order,.bonus-tiles,.bonus-tiles button,.drink-order>span{display:flex;align-items:center}
+.bonus-title{gap:9px;line-height:1.03}
+.bonus-title strong{font:400 27px/1 var(--pixel)}
+.bonus-title span{color:var(--green);font-size:13px;font-weight:1000;margin-left:auto}
+.bonus-title .icon-button{flex-shrink:0}
+.bonus-hint{font-size:14px;font-weight:800;margin:4px 0 7px}
+.bonus-hint.incorrect{color:var(--red)}
+.bonus-tiles,.drink-order{gap:7px}
+.bonus-tiles button{justify-content:center;flex:1;min-width:0;min-height:50px;gap:6px;border-radius:12px;
+  border:2px solid var(--ink);box-shadow:0 3px var(--ink);background:var(--paper);font-weight:1000;font-size:16px}
+.bonus-tiles button:enabled:hover{background:#fff1c0}
+.bonus-tiles.sort button{font-size:20px;font-variant-numeric:tabular-nums}
+.bonus-tiles.pairs button{background:#ffecba}
+.bonus-tiles button.done{background:#b2f0db;color:#086952;box-shadow:none;border-color:#3c9077;opacity:1;transform:translateY(2px)}
+.bonus-tiles button.miss{background:#ffded2;border-color:#ad4538}
+.drink-order{margin:4px 0 9px}
+.drink-order>span{flex:1;justify-content:center;gap:4px;padding:3px 2px;border-radius:9px;background:#fffcf6;border:1px solid #c2d9ce;font-size:13px;font-weight:900}
+.drink-order b{display:grid;place-items:center;width:23px;height:23px;font-size:15px}
+.drink-order span.served{background:#c4efdb;color:#1e7460}
+.drink-order span.due,.bonus-tiles button.due{background:#fff0ad;border-color:#8b521f;box-shadow:0 0 0 1px #8b521f}
+.bonus-foot{justify-content:space-between;margin-top:10px;color:#346558;font:900 12px/1.2 Nunito}
+@container (max-width:585px){
+  #employee-actions .work kbd{display:none}
+  #bonus-job{gap:5px;padding-inline:8px}
+  #bonus-job .pixel{width:32px;height:32px}
+  .bonus-copy strong{font-size:23px}
+  .bonus-go{display:none}
+}
+@media(min-width:901px) and (max-width:1025px){
+  #employee-actions{grid-template-columns: .9fr 1.1fr;gap:9px}
+  #employee-actions .work{font-size:27px;gap:5px}
+  #employee-actions .work .increment{font-size:20px}
+  #employee-actions .work .pixel{display:none}
+  #bonus-job .pixel{width:28px;height:28px}
+  #bonus-job .bonus-copy strong{font-size:19px}
+  #bonus-job .bonus-payout b{font-size:13px}
+}
+@media(max-width:700px){
+  #employee-actions{grid-template-columns:1fr;gap:12px;margin-top:12px}
+  #employee-actions .work{font-size:34px}
+  #bonus-job{min-height:57px;padding:6px 13px 8px;gap:11px;border-width:2px;border-radius:13px;box-shadow:0 3px var(--ink),inset 0 3px #f0fff8,inset 0 -4px #4ab595}
+  #bonus-job .pixel{width:34px;height:34px}
+  .bonus-copy strong{font-size:24px}
+  .bonus-go{display:block}
+  #bonus-board{padding:9px}
+  .bonus-title strong{font-size:23px}
+  .bonus-title span{font-size:12px}
+  .bonus-hint{font-size:13px}
+  .drink-order,.bonus-tiles{gap:5px}
+  .drink-order>span{flex-direction:column;font-size:11px;gap:1px}
+  .bonus-tiles.kopi button{flex-direction:column;font-size:13px;padding:5px 0;gap:1px}
+  .bonus-tiles.pairs{display:grid;grid-template-columns:repeat(3,1fr);row-gap:8px}
+  .bonus-tiles.pairs button{min-height:46px}
+}
+@media(max-width:370px){
+  .bonus-title{gap:4px}
+  .bonus-title span{font-size:11px}
+  #bonus-job{gap:6px;padding-inline:8px}
+  .bonus-go{display:none}
+  #bonus-job:disabled .bonus-copy strong{font-size:19px}
+}
 #neighborhood.enlarged{position:fixed;inset:0;z-index:30;display:flex;justify-content:center;align-items:center;flex-direction:column;background:#211828fa}
 #neighborhood.enlarged :is(#scene,#life-bar){width:min(100vw,calc((100dvh - 52px)*16/9),1440px)}
 .watching{overflow:hidden}

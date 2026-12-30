@@ -8,7 +8,13 @@ In BukaBoss, a Malaysian idle business game, your first contract could be a menu
 
 [![Kopi rides through the shoplot during a viral campaign](assets/bukaboss-preview.jpg)](https://terre1997nce.github.io/BukaBoss/)
 
-[Download a 31-second gameplay video, screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-6/BukaBoss-Share.zip)
+[Download a 31-second gameplay video, screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-7/BukaBoss-Share.zip)
+
+## In a hurry to buka company?
+
+[Try a bonus job](https://terre1997nce.github.io/BukaBoss/#review-jobs) without changing your save. Serve drinks in order, file invoices from lowest to highest, then flip parcels to find matching pairs. Each completed job pays RM 180 plus a possible RM 60 tip at starting rates. Salary keeps coming in, even if you put a job aside.
+
+The next job arrives in 30 seconds. Your first three Work taps each cut four seconds off the wait. A timed playthrough with all tips, those three taps and no upgrades reached RM 5,000 in 5m 22s. Your time depends on how quickly you play.
 
 ## A day in Kuala Lumpur
 
@@ -40,6 +46,6 @@ Explore [HR hiring](https://terre1997nce.github.io/BukaBoss/#review-hr), [execut
 
 The game saves in the current browser profile on this device. Use the same browser and address to continue. Up to eight hours of progress can accrue while away.
 
-For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-6/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
+For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-7/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
 
 The salary deductions and borrowing rates are simplified game mechanics. The game includes the Fredoka and Nunito fonts. Their licenses are in [assets/fonts](assets/fonts).
