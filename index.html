@@ -14,12 +14,12 @@
   <meta property="og:image:alt" content="Kopi delivers a contract in the BukaBoss shoplot office.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script src="engine.js?v=4" defer></script>
-  <script src="sprites.js?v=4" defer></script>
-  <script src="pixel-art.js?v=4" defer></script>
-  <script src="life.js?v=4" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script src="engine.js?v=5" defer></script>
+  <script src="sprites.js?v=5" defer></script>
+  <script src="pixel-art.js?v=5" defer></script>
+  <script src="life.js?v=5" defer></script>
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -40,6 +40,7 @@
         <option value="501">07:22 · Wake up / cleaner</option>
         <option value="531">08:37 · Arrivals</option>
         <option value="4">09:08 · Coffee run</option>
+        <option value="555">09:30 · Traditional dress</option>
         <option value="52">10:44 · Paper jam</option>
         <option value="96">12:12 · Lunch</option>
         <option value="139">13:38 · Toilet dash</option>
@@ -48,6 +49,7 @@
         <option value="274">18:08 · Clocking out</option>
         <option value="307">19:14 · Delivery / OT</option>
         <option value="323">19:46 · Evening rain</option>
+        <option value="328">19:56 · Pickup bay</option>
         <option value="370">21:20 · Burger stall</option>
         <option value="437">23:34 · Security rounds</option>
         <option value="465">02:30 · After midnight</option>
@@ -63,7 +65,7 @@
         <div class="scene" id="scene">
           <img src="assets/employee.webp" fetchpriority="high" alt="An office worker and his kitten at a keyboard in Kuala Lumpur" id="art" draggable="false">
           <canvas id="district" width="480" height="270" role="img" aria-label="Kuala Lumpur office"></canvas>
-          <div class="status"><i></i><span id="role">Employee</span></div>
+          <div class="status"><canvas id="player-badge" width="32" height="32" aria-hidden="true"></canvas><span id="role">Employee</span></div>
           <button id="prestige" title="View prestige rewards" hidden></button>
           <div id="scene-action" aria-hidden="true"></div>
           <div id="rewards" aria-hidden="true"></div>

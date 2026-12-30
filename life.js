@@ -2,14 +2,28 @@
 const OfficeLife=(()=>{
   'use strict';
   const A=Kampung,{P,W,H,box,rect,oval,line,ink,paper}=A, floor=Math.floor,round=Math.round;
-  const crew=['Amir','Suri','Nur','Raj','Jo','Daniel'];
+  const crew=['Priya','Nur','Amir','Mei','Daniel'];
+  // Preferred outfits for the game's fictional cast. No changes to recruitment or saves.
+  const wardrobe=[
+    {style:'sari',name:'Sari',cast:['Priya','Asha','Devi','Isha','Maya']},
+    {style:'kurung',name:'Baju kurung',cast:['Nur','Aina','Hana','Farah','Alya','Sofia','Lina']},
+    {style:'melayu',name:'Baju Melayu',cast:['Amir','Arif','Adam','Irfan','Zack']},
+    {style:'cheongsam',name:'Cheongsam',cast:['Mei','Chloe','Lily','Anya']},
+    {style:'samfu',name:'Samfu',cast:['Daniel','Jin','Ken','Kai','Ryan','Ray','Sam','Drew']}
+  ];
+  const looks=new Map(wardrobe.flatMap((item,i)=>item.cast.map((name,j)=>[name,{...item,offset:(i+j)%5}])));
+  const photoDay=day=>day%6===2;
+  function outfitFor(actor,day){
+    const look=looks.get(actor.name.split(' ')[0]);
+    return look&&(photoDay(day)||(day+look.offset)%5===1)?look:null;
+  }
   const deskPlan=[[4,8],[4,3],[7.8,3],[11.5,8],[11.5,3],[7.8,8]];
   const entry=[15.3,2.6], aisle=5.87, wc=[13.06,.73],kopi=[2.35,2.8],copier=[2.43,8.5];
   const actions={
     type:'Typing',fake:'Suddenly very busy',stress:'Deadline stress',slack:'Checking messages',doze:'Desk nap',jam:'Paper jam',
     walk:'On the move',queue:'Printer queue',sip:'Kopi break',rush:'Rushing to the loo',toilet:'Bathroom break',lunch:'Lunch break',
     print:'Printing',coffee:'Getting kopi',cheer:'Project won!',chat:'Pantry chat',late:'Working OT',exit:'Clocking out',arrive:'Clocking in',
-    patrol:'Checking on the team',bring:'Coffee run',copies:'Collecting printouts',browse:'Taking five',clean:'Morning clean-up',guard:'Night patrol'
+    patrol:'Checking on the team',bring:'Coffee run',copies:'Collecting printouts',browse:'Taking five',clean:'Morning clean-up',guard:'Night patrol',pose:'Team photo'
   };
   const loc=(p,act='type',opt={})=>({p,act,dir:1,...opt});
   // Timed waypoints follow the clear aisles. Each stop can add a separate activity.
@@ -34,7 +48,7 @@ const OfficeLife=(()=>{
     }
     return null;
   }
-  function shift(actor,idx,seat,sec,day,boss,working){
+  function shift(actor,idx,seat,sec,day,boss,working,group){
     const [u,v]=seat,turn=[u,aisle],near=[2.65,aisle],far=[14.13,aisle],door=[14.13,2.6];
     const step=(p,go='walk',carry)=>[p,0,'walk',{go,carry,fast:go==='rush'}];
     const waiting=sec<0?sec+540:sec;
@@ -46,6 +60,18 @@ const OfficeLife=(()=>{
       return path(waiting-arrival,entry,[door,far,turn,seat].map(p=>step(p,'arrive','case')),3.3)||loc(seat);
     }
     if(sec>=leave)return path(sec-leave,seat,[turn,far,door,entry].map(p=>step(p,'exit','case')));
+    if(group){
+      const order=[1,2,0,5,3,4].filter(i=>i<group);
+      const spot=[8.15+2.2*(order.indexOf(idx)-(group-1)/2),9.38];
+      const side=v>6?u:idx===1?2.55:idx===2?6.2:14.1;
+      const route=v>6?[[side,spot[1]]]:[turn,[side,aisle],[side,spot[1]]];
+      if(sec<23){
+        const at=sec-1-idx*.42;
+        if(at<0)return loc(seat);
+        return path(at,seat,[...route,spot].map(p=>step(p)))||loc(spot,'pose',{dir:spot[0]>7?-1:1});
+      }
+      return path(sec-23,spot,[...route.reverse(),seat].map(p=>step(p)))||loc(seat);
+    }
     const normal=()=>loc(seat,sec>=270&&((sec+idx*7)%28)<7?'doze':'type',{late:sec>=270});
     function trip(at,dest,act,wait,carry){
       return path(at,seat,[step(turn),step(near),[dest,wait,act,{face:-1}],step(near,carry==='cup'?'bring':'copies',carry),
@@ -106,7 +132,7 @@ const OfficeLife=(()=>{
   const accents={developer:'#4d9fd4',marketing:'#ed7b5c',manager:'#9463b4',ceo:'#314b74',cfo:'#54778a',hr:'#ec779e',admin:'#51bf9b'};
   function occupants(s,level,floorNo){
     const lead={hero:true,role:'founder',name:'You',face:0};
-    if(level<0)return [lead,...crew.slice(1).map((name,i)=>({name,face:i+1,role:i===4?'ceo':'staff'}))];
+    if(level<0)return [lead,...crew.map((name,i)=>({name,face:i+1,role:i===4?'ceo':'staff'}))];
     return [lead,...s.people].slice(floorNo*6,floorNo*6+6);
   }
   function office(s,view,ctx){
@@ -116,20 +142,20 @@ const OfficeLife=(()=>{
     const boss=actors.find(p=>p.role==='ceo')||actors[0];
     const onDuty=sec<420 || sec>=524;
     const busy=s.active.length>0;
-    let flashlight,marker;
+    const group=photoDay(day)&&actors.length>1&&sec<38?actors.length:0;
+    let flashlight;
     if(level<2){
       if(level!==0||sec<430) {A.grill(433,173,t);A.lamp(477,167)}
-      const k=(t*33+35)%392;
-      A.car(503-k,188+k*.5,t,-1,.86);
-      const u=(t*46+131)%360;
-      A.bike(209+u,309-u*.5,t,1,env.rain>.2,false);
+      const pass=t*32+86,carX=528-pass%332,bikeX=206+(t*46+97)%334;
+      A.bike(bikeX,409-bikeX*.5,t,1,env.rain>.2,false);
+      A.car(carX,449-carX*.5,t,floor(pass/332)%4,true);
     }else{
       A.train(t);
     }
     const seatIndices=new Set();
     if(onDuty)actors.forEach((a,i)=>{
       const seat=seats[i];
-      let pos=shift(a,i,seat,sec,day,boss,busy);
+      let pos=shift(a,i,seat,sec,day,boss,busy,group);
       if(!pos)return;
       const since=t-arrivals.get(a.uid);
       if(since>=0 && since<10 && sec<270){
@@ -162,11 +188,11 @@ const OfficeLife=(()=>{
     for(const p of people){
       const {a,act,dir,walk,carry,i}=p,[x,y]=P(...p.p);
       const what=p.late&&act==='type'?'late':act;
-      focus.push({x,y:y-20,name:a.name,what,text:actions[what]||'At work',i});
+      const look=outfitFor(a,day),activity=actions[what]||'At work';
+      focus.push({x,y:y-(a.hero?26:20),name:a.name,what,text:look?look.name+' · '+activity:activity,i});
       if(act==='toilet')continue;
-      queue(y,()=>{
-        A.person(x,y,a.hero?0:a.face%7,act,t,dir,{walk,carry,suit:a.hero?'#fff4dc':accents[a.role]});
-        if(a.hero)marker=[x,Math.max(2,y-(act==='cheer'?59:48))];
+      queue(y+(act==='pose'?14:0),()=>{
+        A.person(x,y,a.face%7,act,t,dir,{walk,carry,hero:a.hero,suit:accents[a.role],outfit:look?.style});
       });
     }
     if(sec>=416&&sec<497){
@@ -190,10 +216,10 @@ const OfficeLife=(()=>{
     if(level===0){
       queue(182,()=>{A.block(6.9,8,1.6,1,0,10,'#ffcd80');A.cup(...P(7.6,8.5,10))});
     }
-    if(level===1){
+    if(level===1&&!group){
       queue(211,()=>{A.block(7.8,10.38,1.4,.89,0,15,'#eaaa69');A.block(8.1,10.45,.95,.7,15,10,'#ffd18c')});
     }
-    queue(229,()=>A.plant(...P(12.2,10.76),11,1));
+    if(!group)queue(229,()=>A.plant(...P(12.2,10.76),11,1));
     items.sort((a,b)=>a.z-b.z).forEach(q=>q.draw());
     A.foreground(level);
     if(level>=2){
@@ -202,7 +228,6 @@ const OfficeLife=(()=>{
       line(...P(15,11.5,4),...P(0,11.5,4),'#ffffff99');
     }
     A.ambience(env,t,false,level,people.length>0,lights,flashlight);
-    if(marker)A.marker(...marker,t);
     return focus;
   }
   const mintGreen='#36c5aa';
@@ -219,18 +244,28 @@ const OfficeLife=(()=>{
     return {...k,height:k.act==='nap'?16:0};
   }
 
+  // Left-hand traffic. The delivery rider has the shop-side lane to themselves.
+  // Opposing vehicles share a speed and an offset so they never catch one another.
+  function traffic(t,riding){
+    const distance=t*65+170,loop=1030;
+    const car={x:548-distance%loop,y:263,kind:floor(distance/loop)%4};
+    const bike={x:548-(distance+483)%loop,y:266};
+    const cycle=(t%540-270)%14;
+    const x=cycle<4?-31+258*(1-Math.pow(1-cycle/4,1.45)):cycle<7?227:227+Math.pow((cycle-7)/7,1.3)*291;
+    const pullIn=Math.max(0,Math.min(1,(cycle-3)*1.5,(8-cycle)*1.5));
+    const rider=riding?{x,y:217-4*pullIn,pickup:cycle>=4&&cycle<7}:{x:(t*49)%641-90,y:217};
+    return {rider,car,bike};
+  }
   function street(view){
-    const {t,sec,env,typing,mode}=view;
+    const {t,day,env,mode}=view;
     const lunch=mode==='mamak',riding=mode==='deliver',flipping=mode==='grill';
-    const traffic=(t*64)%690;
-    A.car(570-traffic,259,t,-1,1.12);
+    const {rider,car,bike}=traffic(t,riding);
     A.lamp(10,188);A.lamp(335,176);A.lamp(465,187);
     // Outside the mamak. Tables, plastic stools, teh tarik and lunch companions.
     for(const x of [52,134,386]){
       const hero=x===134&&lunch;
       const id=hero?0:x===52?2:4;
-      A.person(x-20,177,id,(t+x)%8<4?'sip':'lunch',t,1,{suit:hero?paper:undefined});
-      if(hero)A.marker(x-24,131,t);
+      A.person(x-20,177,id,(t+x)%8<4?'sip':'lunch',t,1,{hero});
       A.person(x+23,173,x===52?5:1,'slack',t,-1);
       box(x-2,164,5,20,'#c13f37');rect(x-10,183,21,2,ink);
       oval(x,166,21,7,ink);oval(x,164,20,6,'#f4ba71');oval(x,164,10,4,paper);
@@ -238,22 +273,16 @@ const OfficeLife=(()=>{
       A.steam(x+8,154,t);box(x-6,177,14,10,'#d64840');rect(x-4,181,10,7,'#8d3d45');
     }
     A.grill(224,181,t,flipping);
-    if(flipping)A.marker(225,101,t);
-    A.person(276,182,2,'chat',t,-1);
-    A.person(303,187,3,'browse',t,-1,{carry:'case'});
+    A.person(276,182,2,'chat',t,-1,{outfit:outfitFor({name:'Nur'},day)?.style});
+    A.person(303,187,3,'browse',t,-1,{carry:'case',outfit:outfitFor({name:'Amir'},day)?.style});
     const walk=(t*22)%550;
-    A.person(515-walk,199,1,'walk',t,-1,{walk:true,carry:'cup'});
+    A.person(515-walk,193,1,'walk',t,-1,{walk:true,carry:'cup',outfit:outfitFor({name:'Priya'},day)?.style});
     const cat=(t*29)%490;
-    A.kitten(cat,198,t,1,cat>227?'steal':'sit');
-    A.bike(541-(t*80+211)%610,233,t,-1,env.rain>.2,false);
-    if(riding){
-      // Pull in at the stall, stop to pick up a bag, accelerate and deliver.
-      const cycle=(sec-270)%14;
-      const pos=cycle<4?-29+cycle*64:cycle<7?227:227+Math.pow((cycle-7)/7,1.3)*291;
-      A.bike(pos,229,t,1,env.rain>.1,true);
-      if(cycle>=4&&cycle<7)A.burger(pos-16,194+Math.sin(t*4)*2);
-      A.marker(pos,172,t);
-    }else A.bike(34+(t*43)%633-120,231,t,1,env.rain>.1,false);
+    A.kitten(cat,192,t,1,cat>227?'steal':'sit');
+    A.bike(rider.x,rider.y,t,1,env.rain>.1,riding,rider.pickup);
+    if(rider.pickup)A.burger(rider.x-16,rider.y-38+Math.sin(t*4)*2);
+    A.bike(bike.x,bike.y,t,-1,env.rain>.1,false);
+    A.car(car.x,car.y,t,car.kind);
     A.ambience(env,t,true,-1,true,[[52,155],[134,155],[225,150],[386,155]]);
     return [];
   }
@@ -274,7 +303,7 @@ const OfficeLife=(()=>{
     A.kitten(x+29,y+2,t,1,awake?'sit':'nap');
     if(awake){
       const p=path(sec-492,[5.2,5.75],[[[2.5,5.75]],[[2.35,2.8],7,'sip'],[[2.5,5.75],1],[[14,5.75]], [entry,8]],1.25);
-      if(p)A.person(...P(...p.p),0,p.act,t,p.dir,{walk:p.walk,suit:paper,carry:p.p[0]>6?'case':null});
+      if(p)A.person(...P(...p.p),0,p.act,t,p.dir,{walk:p.walk,hero:true,carry:p.p[0]>6?'case':null});
     }
     A.ambience(env,t,false,0,false,[[x+46,y]]);
     return [];
@@ -295,6 +324,7 @@ const OfficeLife=(()=>{
     if(mode==='deliver')return env.rain>.1?'Raincoats on · Food delivery':'Evening shift · Food delivery';
     if(mode==='mamak')return 'Lunch · At the mamak';
     if(people.some(p=>p.what==='cheer'))return 'Team celebration · Project won!';
+    if(people.some(p=>p.what==='pose'))return 'Traditional dress · Team photo';
     if(people.some(p=>p.what==='clean'))return 'Getting ready · Morning clean-up';
     if(people.some(p=>p.what==='guard'))return 'After hours · Security rounds';
     if(sec>=524)return 'Morning · Clocking in';
@@ -341,9 +371,10 @@ const OfficeLife=(()=>{
       if(!force && (paused||reduced||now-last<60))return;
       last=now;
       const live=s.time+(paused||reduced?0:Math.min(.999,Math.max(0,now-mark)/1000));
-      const t=reduced?live-live%540+poses.find(([end])=>live%540<end)[1]:live;
-      const sec=t%540;
       const day=Game.clock(live).day;
+      const still=photoDay(day)&&live%540<38?15:poses.find(([end])=>live%540<end)[1];
+      const t=reduced?live-live%540+still:live;
+      const sec=t%540;
       const minutes=Game.clockMinute(live);
       const mode=phase(sec,level===-1),streetMode=['mamak','deliver','grill'].includes(mode);
       const env=A.weather(minutes,day);
@@ -402,7 +433,7 @@ const OfficeLife=(()=>{
     motion.addEventListener('change',sync);
     ui.floor.onclick=()=>{const s=ui.state();room=(room+1)%Math.ceil((s.people.length+1)/6);inspect=null;sync()};
     canvas.addEventListener('click',e=>{
-      if(level<0)return;
+      if(level<0&&!ui.preview)return;
       const r=canvas.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*W,y=(e.clientY-r.y)/r.height*H;
       const distance=p=>Math.hypot(p.x-x,p.y-y);
       const actor=focus.filter(p=>distance(p)<25).sort((a,b)=>distance(a)-distance(b))[0];
@@ -411,5 +442,5 @@ const OfficeLife=(()=>{
     });
     return {sync,work:()=>{sinceWork=ui.state().time},result:won=>{if(won)sinceWin=ui.state().time;else sinceLoss=ui.state().time}};
   }
-  return {create,phase};
+  return {create,phase,traffic};
 })();

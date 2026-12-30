@@ -8,11 +8,13 @@ In BukaBoss, a Malaysian idle business game, your first contract could be a menu
 
 [![Kopi rides through the shoplot during a viral campaign](assets/bukaboss-preview.jpg)](https://terre1997nce.github.io/BukaBoss/)
 
-[Download a 26-second gameplay video, screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-4/BukaBoss-Share.zip)
+[Download a 31-second gameplay video, screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-5/BukaBoss-Share.zip)
 
 ## A day in Kuala Lumpur
 
-Follow the gold arrow through [your first shift](https://terre1997nce.github.io/BukaBoss/#review-life). Take a kopi break, stop at the mamak for lunch, then deliver dinner in the rain and work the burger stall.
+Look for the gold cat ears and teal headphones on [your first shift](https://terre1997nce.github.io/BukaBoss/#review-life). Take a kopi break, head to the mamak for lunch, then [deliver dinner in the rain](https://terre1997nce.github.io/BukaBoss/#review-ride) and work the burger stall.
+
+Catch the [team photo on traditional dress day](https://terre1997nce.github.io/BukaBoss/#review-photo). Tap a colleague for the name of their outfit. Look for the Jalur Gemilang in the office and Merdeka 118 in the skyline.
 
 Visit [your shoplot office](https://terre1997nce.github.io/BukaBoss/#review-office) and choose **Jump to a moment**. Try 10:44 for the printer queue or 18:08 to see who heads home. Tap a worker to check what they're up to. Expand the scene with the corner button or use **Floor** to see more of the team.
 
@@ -38,6 +40,6 @@ Explore [HR hiring](https://terre1997nce.github.io/BukaBoss/#review-hr), [execut
 
 The game saves in the current browser profile on this device. Use the same browser and address to continue. Up to eight hours of progress can accrue while away.
 
-For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-4/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
+For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-5/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
 
 The salary deductions and borrowing rates are simplified game mechanics. The game includes the Fredoka and Nunito fonts. Their licenses are in [assets/fonts](assets/fonts).

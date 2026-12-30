@@ -3,7 +3,9 @@
   const $ = id => document.getElementById(id);
   const G = Game, { cash } = G;
   const KEY = 'bukaboss.save.1';
-  const review = ['#review','#review-sale','#review-executives','#review-hr','#review-events','#review-life','#review-office'].includes(location.hash);
+  const scenePreviews={'#review-life':[7,4],'#review-office':[1,4],'#review-photo':[7,555],'#review-ride':[7,328]};
+  const scenePreview=scenePreviews[location.hash];
+  const review = !!scenePreview || ['#review','#review-sale','#review-executives','#review-hr','#review-events'].includes(location.hash);
   let paused = review, major = false, bold = false, selected = 0;
   let recruiting = 'admin', candidate, member;
   let section = 'overview', chosenPerk, inviteIndex;
@@ -12,9 +14,10 @@
   let modal = '', audio, toastId, pressId;
   let hidden = document.hidden;
   const dialog = $('dialog');
+  Kampung.playerBadge($('player-badge'));
   const life=OfficeLife.create($('district'),{
     state:()=>state,paused:()=>!!modal||paused||!G.working(state),reduced:()=>reduced,
-    board:$('neighborhood'),caption:$('life-caption'),floor:$('life-floor'),verb:$('work-verb')
+    board:$('neighborhood'),caption:$('life-caption'),floor:$('life-floor'),verb:$('work-verb'),preview:review
   });
   function expandScene(value) {
     $('neighborhood').classList.toggle('enlarged',value);
@@ -1200,7 +1203,8 @@
         ${btn('close','Got it','primary')}`],
       guide: ['book', 'How to play', `
         <p><b>Work.</b> Tap the scene, use the work button or press Space. Pay keeps coming automatically. A full day takes nine minutes, with a shorter night. Lunch, deliveries and burger shifts keep the same pay.</p>
-        <p><b>Office life.</b> Tap a worker to see their name and activity. Switch floors as the team grows. Breaks and overtime are part of the story and leave project odds, timers and payroll unchanged.</p>
+        <p><b>Office life.</b> Look for your gold cat ears and teal headphones. Tap staff to see their names and activities. Switch floors as your team grows. Breaks and overtime leave project odds, timers and payroll unchanged.</p>
+        <p><b>Team photo.</b> In Office preview, choose Employee and jump to Traditional dress. Tap your colleagues to see what they’re wearing. Try Pickup bay for a rainy delivery.</p>
         <p><b>Save RM 5,000.</b> When your job ends, open a company or keep saving at another job. All savings become company cash when you open.</p>
         <p><b>Take projects.</b> Pick a contract and wait for its timer. The green amount is the possible gain, the red amount is the possible loss.</p>
         <p><b>Milestones & events.</b> Milestones pay automatically. After three results, look for an event banner above your offers. It changes the payout for matching wins over the next two signings. Tap Milestones to see your progress.</p>
@@ -1642,9 +1646,9 @@
       if (!modal) { G.advance(state,300); lastTime=Date.now(); render(); }
     };
     setText('save-status', 'Preview · No saves');
-    loadSample(location.hash==='#review-life'?7:location.hash==='#review-office'?1:location.hash==='#review-events'?11:location.hash==='#review-hr'?10:location.hash==='#review-executives'?9:G.worldLevel);
-    if(['#review-office','#review-life'].includes(location.hash)){
-      $('visit').value='4';$('visit').onchange();
+    loadSample(scenePreview?scenePreview[0]:location.hash==='#review-events'?11:location.hash==='#review-hr'?10:location.hash==='#review-executives'?9:G.worldLevel);
+    if(scenePreview){
+      $('visit').value=String(scenePreview[1]);$('visit').onchange();
     }
     if (location.hash === '#review-sale') {
       G.regions.slice(1).forEach(i => G.openBranch(state,i));
