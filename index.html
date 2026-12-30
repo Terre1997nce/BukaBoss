@@ -14,18 +14,19 @@
   <meta property="og:image:alt" content="Kopi delivers a contract in the BukaBoss shoplot office.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=player-1.0.1">
-  <script src="engine.js?v=player-1.0.1" defer></script>
-  <script src="sprites.js?v=player-1.0.1" defer></script>
-  <script src="pixel-art.js?v=player-1.0.1" defer></script>
-  <script src="life.js?v=player-1.0.1" defer></script>
-  <script src="app.js?v=player-1.0.1" defer></script>
+  <link rel="stylesheet" href="style.css?v=player-1.1.0">
+  <script src="engine.js?v=player-1.1.0" defer></script>
+  <script src="sprites.js?v=player-1.1.0" defer></script>
+  <script src="pixel-art.js?v=player-1.1.0" defer></script>
+  <script src="life.js?v=player-1.1.0" defer></script>
+  <script src="app.js?v=player-1.1.0" defer></script>
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
       <h1><span data-sprite="cat" data-size="58"></span><span>Buka<span>Boss</span></span></h1>
       <div class="calendar"><span id="daylight"></span><span id="day">Day 1</span><span id="time">09:00</span></div>
+      <button class="square" id="leaderboard" data-action="scores" aria-label="Leaderboards" title="Leaderboards"><span data-sprite="trophy" data-size="26"></span></button>
       <button class="square" id="legacy" aria-label="Prestige" title="Prestige"><span data-sprite="star" data-size="23"></span><span class="legacy-label">Prestige</span><span id="point-count" hidden></span></button>
       <button class="square" id="sound" aria-label="Mute sound" title="Mute sound"></button>
       <button class="square" id="settings" aria-label="Settings" title="Settings">
@@ -134,6 +135,7 @@
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div id="dialog-content"></div>
   </dialog>
+  <button hidden data-action="payrollBonus" id="pay-reminder"><span data-sprite="coins" data-size="25"></span><span id="pay-urgency"></span> ›</button>
   <div id="toast" role="status"></div>
   <noscript>This game needs JavaScript. Enable it to start your shift.</noscript>
 </body>

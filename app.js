@@ -436,10 +436,22 @@
   let clientIndex=0,clientBold=false;
   const clientRun=c=>state.active.find(j=>j.client===c);
   const clientsDone=s=>s.accounts.clients.reduce((n,a)=>n+a.stage,0);
+  // A player browsing lower panels can still answer a resignation in time.
+  if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
+    $('pay-reminder').classList.toggle('in-view',entry.isIntersecting);
+  }).observe($('team-mail'));
   function inbox(s){
     const ask=s.active.find(j=>G.pending(s,j));
     const free=G.clients.findIndex((_,i)=>s.accounts.clients[i].stage&&!G.needs(s,G.commission(s,i)));
-    const key=[ask?.client,free,clientsDone(s),s.accounts.promotions,s.people.map(p=>[G.ready(p)?1:0,G.moment(p)?.key].join()).join()].join('|');
+    const leaving=noticeCount(s);
+    $('pay-reminder').hidden=!leaving||s.phase!=='owner';
+    if(leaving){
+      const seconds=Math.min(...s.people.map(p=>G.staffMood(s,p).notice||Infinity));
+      if(!document.hidden&&!hidden&&!modal)G.showNotices(s);
+      setText('pay-urgency',leaving+' on notice · Pay in '+duration(seconds));
+      if($('leave-time'))setText('leave-time',duration(seconds));
+    }
+    const key=[leaving,ask?.client,free,clientsDone(s),s.accounts.promotions,s.people.map(p=>[G.ready(p)?1:0,G.moment(p)?.key].join()).join()].join('|');
     if($('company-inbox').dataset.key===key)return;
     $('company-inbox').dataset.key=key;
     const mail=$('client-mail'),team=$('team-mail'),active=ask?.client??free;
@@ -450,6 +462,13 @@
     mail.innerHTML=pixel(G.clients[active]?.icon||'lim',35)+`<span><b>${label}</b><small>${sub}</small></span><strong>${ask?'Reply':'Open'} ›</strong>`;
     const n=s.people.filter(G.ready).length,notes=s.people.filter(G.moment).length;
     team.hidden=!s.staff;
+    team.dataset.action=leaving?'payrollBonus':'careers';
+    team.classList.toggle('leaving',!!leaving);
+    if(leaving){
+      const seconds=Math.min(...s.people.map(p=>G.staffMood(s,p).notice||Infinity));
+      team.innerHTML=pixel('coins',27)+'<span><b>'+leaving+' on notice</b><small>Pay in <span id="leave-time">'+duration(seconds)+'</span></small></span><strong>›</strong>';
+      return;
+    }
     team.innerHTML=pixel(n?'star':notes?'coffee':'case',27)+`<span><b>${n?'Promotions':notes?'Team news':'Careers'}</b><small>${n?n+' ready':notes?notes+' updates':s.staff+' staff'}</small></span><strong>›</strong>`;
   }
   function requestView(j,c){
@@ -580,6 +599,7 @@
       ${job.bold ? detail('Bold bid','−10 pts, down to 5%') : ''}
       ${detail(job.chance !== total ? 'Adjusted win chance' : 'Final win chance', job.chance + '%')}
       ${detail(job.extra?'Updated duration':'Time at signing',duration(base.seconds)+' → '+duration(job.seconds))}
+      ${job.bonusCut?detail('Staff bonuses','−'+job.bonusCut+'% work time'):''}
       ${job.speed ? detail('Speed after caps',signed(job.speed)+'%') : ''}
       ${modifiers(job)}
       ${detail(job.extra?'Original win / loss':'Win / loss', '+' + cash(job.gain) + ' / −' + cash(job.loss-(job.extra?.loss||0)))}
@@ -600,6 +620,41 @@
     const effect = r.speed ? '+' + r.speed + '% speed' : r.protection ? '−' + r.protection + '% loss' : '+' + r.profit + '% profit';
     return '+' + r.points + ' all · ' + effect;
   }
+  let recipient='all',bonusPercent=25;
+  const noticeCount=s=>s.people.filter(p=>G.staffMood(s,p).notice).length;
+  function moodText(p){
+    const m=G.staffMood(state,p);
+    if(m.notice)return 'Leaving in '+duration(m.notice);
+    if(m.cut)return '−'+m.cut+'% time · '+duration(m.remaining)+' left';
+    return m.risk+'% notice risk in '+duration(m.check);
+  }
+  function payrollBonus(){
+    const s=state,staff=s.people.filter(p=>!p.partner);
+    const due=staff.filter(p=>!G.staffMood(s,p).cut);
+    const alerts=due.filter(p=>G.staffMood(s,p).notice);
+    const q=G.bonusQuote(s,recipient,bonusPercent);
+    const first=staff.length&&Math.min(...staff.map(p=>G.staffMood(s,p).remaining));
+    const options=due.map(p=>`<option value="${s.people.indexOf(p)}" ${recipient===p.uid?'selected':''}>${escape(p.name)} · ${roleById(p.role).name}</option>`).join('');
+    return `${alerts.length?`<div class="notice-pay"><b>Pay a bonus to keep them</b>${alerts.map(p=>`<div>${escape(p.name)} · ${moodText(p)}</div>`).join('')}</div>`:''}
+      ${q?`<label class="score-field">Who gets paid?
+        <select id="pay-to"><option value="all">All eligible staff (${due.length})</option>${options}</select></label>
+        <div class="pay-label">Bonus as a share of monthly salary</div>
+        <div class="pay-tiers">${G.bonusTiers.map(t=>`<button data-pay-tier="${t.percent}" aria-pressed="${bonusPercent===t.percent}">${t.percent}%</button>`).join('')}</div>
+        <div class="pay-total"><span>Team time saved on new projects</span><strong>${G.staffOutput(s)}% → ${q.output}%</strong></div>
+        ${detail('Company cash',cash(s.cash))}
+        ${detail('Bonus · '+q.selected.length+' paid','−'+cash(q.amount))}
+        ${detail('Cash left',cash(q.left))}
+        ${detail('Payroll & interest covered',Number.isFinite(q.runway)?longDuration(q.runway):'No running costs')}
+        ${!q.allowed?'<div class="notice-pay">Keep some cash in the company. Try a smaller payout.</div>':q.risky?`<div class="notice-pay">Low buffer. To cover running costs and possible losses through your current jobs, keep ${cash(q.reserve)} for at least ${duration(Math.ceil(Math.max(60,...s.active.map(j=>j.due-s.time))))}.</div>`:''}
+        ${q.ignored?`<p class="score-rule loss">Passing over ${q.ignored} eligible staff raises their notice risk by 7 points, up to 22%.</p>`:''}
+        ${btn('sendBonus','Pay '+cash(q.amount)+' now','primary',!q.allowed)}`:
+        `<p class="win">${staff.length?'Everyone has a bonus. Next payout available in '+duration(first)+'.':'Hire an employee to start paying bonuses.'}</p>`}
+      <p class="score-rule">${q?'Recipients stay for '+duration(G.PAY_PERIOD)+' and take '+q.cut+'% less time on their share of the work. ':''}The team average applies to new in-house projects. Signed jobs keep their timings.</p>
+      <details class="pay-list" ${staff.length<=4?'open':''}><summary>Retention · ${staff.length} staff</summary>
+        ${staff.map(p=>detail(escape(p.name),moodText(p))).join('')}
+        <p class="score-rule">First check after 18 minutes, then every 9 minutes without a bonus. Each missed review adds 3 points of risk, up to 22%. You have 3 minutes of play to respond to notice.</p></details>
+      ${btn('rankBonus',pixel('trophy',21)+' Bonus rankings','link')}`;
+  }
   function teamMenu() {
     const s = state, full = s.staff >= G.seats(s);
     const rows = [...G.roles].sort((a,b)=>a.office-b.office).map(r => {
@@ -618,6 +673,7 @@
       </div>`;
     }).join('');
     return `<div class="team-top"><b>${s.staff}/${G.seats(s)} desks</b><button class="link" data-action="roster">View staff (${s.staff})</button><button class="link" data-action="staffGuide">Staff guide</button></div>
+      ${s.people.some(p=>!p.partner)?`<button data-action="payrollBonus" class="pay-entry">${pixel('coins',28)} Pay bonuses <span>${noticeCount(s)?noticeCount(s)+' on notice':G.staffOutput(s)?G.staffOutput(s)+'% less time':'Boost output'} ›</span></button>`:''}
       <div class="size-boost">${pixel('star',18)} Team size bonus <b>+${G.headcountBonus(s.staff)} pts</b>
         ${full ? '':`<span>Next hire → +${G.headcountBonus(s.staff+1)} pts</span>`}</div>
       ${s.team.manager || s.team.hr || s.team.cfo || s.team.ceo ? `<div class="team-execs">
@@ -692,6 +748,7 @@
     const role = roleById(member.role);
     return `<div class="candidate-hero">${portrait(member)}<div><strong>${escape(member.name)}</strong>
       <div>${role.name} · ${member.partner ? 'Co-founder · ' : ''}${cash(G.wage(state,member))}/s</div><div class="traits">${traitsOf(member)}</div></div></div>
+      ${member.partner?'':btn('bonusMember',pixel('coins',21)+' Bonus · '+moodText(member))}
       ${careerView(member)}
       ${member.partner ? '<p class="loss">If released, you can only invite another co-founder in your next company.</p>' : ''}
       ${member.referred?'<div class="referral-note">'+pixel('ceo',23)+' CEO referral · Enhanced traits retained</div>':''}
@@ -768,7 +825,7 @@
     const s = state;
     inbox(s);
     const wages = G.burn(s);
-    const pane = [tab, major, bold, s.staff, s.office, s.stars, s.auto.enabled, s.cfo.enabled, s.hr.enabled,s.accounts.promotions,clientsDone(s), s.active.map(a => a.id+':'+a.due).join(), s.branches.join(),
+    const pane = [tab, major, bold, G.staffOutput(s),noticeCount(s),s.staff, s.office, s.stars, s.auto.enabled, s.cfo.enabled, s.hr.enabled,s.accounts.promotions,clientsDone(s), s.active.map(a => a.id+':'+a.due).join(), s.branches.join(),
       s.legacy.unlocked.join(), s.partnerClaimed, s.accounts.rescue,s.legacy.focus,s.accounts.news.id,s.accounts.news.left,s.accounts.goals.join(),
       ...G.regions.map(i => s.cash > G.jobs[i].cost),
       G.outstanding(s), ...G.roles.map(r => s.team[r.id]), s.cash > G.offices[s.office + 1]?.cost, G.canSell(s)].join('|');
@@ -1031,6 +1088,7 @@
       ${focusSummary(s)}
       ${sale.extra ? '<div class="global-perk">+1 perk point · Profitable Bold bids</div>':''}
       ${windfall(sale.previousBest,sale.stars)}
+      ${btn('rankSales',pixel('trophy',22)+' Sale · '+cash(sale.cash)+' · View rankings')}
       ${allPerks() ? '' : btn('permanent', 'Choose perks · ' + pointsText(G.available(s)), 'primary')}
       ${invitation()}
       ${btn('close','Play new company',allPerks() ? 'primary' : 'secondary')}</div>`;
@@ -1251,7 +1309,9 @@
       ${detail('Project results', signedCash(a.projects))}
       ${clientsDone(s)||a.clients.some(c=>c.attempts)?detail(btn('clients','Client stories · '+clientsDone(s)+'/15','link'),signedCash(a.clients.reduce((n,c)=>n+c.net,0))+' included'):''}
       ${a.promotions?detail('Staff promoted',a.promotions+' promotions'):''}
-      ${a.gifts?detail('Parties & bonuses',cash(a.gifts)+' in payroll'):''}
+      ${a.staffBonuses?detail('Staff bonuses',cash(a.staffBonuses)+' in payroll'):''}
+      ${a.resignations?detail('Resignations',a.resignations):''}
+      ${a.gifts?detail('Career gifts',cash(a.gifts)+' in payroll'):''}
       ${a.news.count?detail('From business events',signedCash(a.news.net)):''}
       ${detail(btn('goals','Milestones · '+a.goals.length+'/'+G.goals.length,'link'),signedCash(a.bonuses))}
       ${a.managed.won+a.managed.lost ? detail('From managers · '+a.managed.won+' won, '+a.managed.lost+' lost',signedCash(a.managed.net)) : ''}
@@ -1274,6 +1334,7 @@
   function render() {
     const s = state, owner = company();
     const current = fullTime();
+    if(!owner)$('pay-reminder').hidden=true;
     const minutes=G.clockMinute(s.time);
     const icon=minutes<420||minutes>=1140?'moon':'sun';
     if($('daylight').dataset.icon!==icon){
@@ -1386,6 +1447,7 @@
     G.advance(state, Math.min(elapsed, 28800), hidden);
     const settled = prev !== state.won + state.lost, bailedOut = state.accounts?.rescue !== rescue;
     if (state.phase !== prevPhase) effect('loss');
+    else if (state.staff<staffBefore) { effect('loss'); notify('An employee resigned. Check your team and payroll.'); }
     else if (hidden && elapsed > 5 && state.cash > before && !company()) {
       notify('You earned ' + cash(state.cash - before) + ' while away.');
     } else if (bailedOut) {
@@ -1429,6 +1491,99 @@
     pressId = setTimeout(() => $('work').classList.remove('pressed'), 95);
     render(); save();
   }
+  let ranking='sale',incomingCode='',scoreMessage='';
+  const sampleMode=()=>document.body.classList.contains('review');
+  function scoreboard(){
+    const b=G.profile(state),mine=G.bestScores(state),sale=ranking==='sale';
+    const rows=G.standings(state,ranking);
+    const me=rows.find(row=>row.me);
+    const own=mine[ranking];
+    const message=scoreMessage;
+    scoreMessage='';
+    return `<div class="score-tabs">
+      <button data-action="rankSales" aria-pressed="${sale}">${pixel('case',23)}Company sale</button>
+      <button data-action="rankBonus" aria-pressed="${!sale}">${pixel('coins',23)}Staff bonus</button></div>
+      <div class="score-hero">${pixel('trophy',58)}<div><small>${me?'Your best · Rank #'+me.rank:'Your first record'}</small>
+      <b>${own?cash(own):sale?'Sell a company':'Pay a staff bonus'}</b></div></div>
+      <p class="score-rule">${sale?'Most cash at a debt-free sale. Win 5 projects and save RM 75,000 to qualify.':'Largest single payout to one employee or the whole team. Open Team → Pay bonuses to enter.'}</p>
+      ${message?`<div role="status" class="tip win">${escape(message)}</div>`:''}
+      ${rows.length?`<ol class="score-rows">${rows.map(row=>`<li class="${row.me?'mine':''}"><span class="medal m${row.rank}">${row.rank}</span><span>${escape(row.name)}${row.me?' · You':''}</span><b>${cash(row.value)}</b></li>`).join('')}</ol>`:
+        '<div class="score-empty">First place is still up for grabs!</div>'}
+      ${sampleMode()?'<p>Score sharing is available in your own career.</p>':`
+        <div class="score-actions">${btn('shareBest','Share my best','primary',!mine.sale&&!mine.bonus)}${btn('addBest','Add friend')}</div>
+        <p class="score-rule">Friends share scores by link or code. Records stay on this device and rely on honest play. Share again to update a best.</p>
+        ${b.friends.length?`<details class="score-manage"><summary>Manage friends (${b.friends.length})</summary>${b.friends.map((f,i)=>`<div>${escape(f.name)} · ${escape(f.id.slice(-4))}<button class="link" data-forget="${i}">Remove</button></div>`).join('')}</details>`:''}`}
+      ${btn('close','Back to game','link')}`;
+  }
+  function shareBest(){
+    const {name}=G.profile(state),{sale,bonus}=G.bestScores(state);
+    return `<label class="score-field">Nickname<input id="score-name" value="${G.validName(name)?name:'Boss'}" maxlength="18" autocomplete="off"></label>
+      <p class="score-rule">Use a nickname you’re happy to share. Your link includes both bests and a random player ID for this save.</p>
+      ${detail('Best sale',sale?cash(sale):'—')}${detail('Best bonus',bonus?cash(bonus):'—')}
+      <div class="score-actions">${btn('copyLink','Copy link','primary')}${btn('copyCode','Copy code')}</div>
+      <div role="status" id="score-feedback"></div><textarea readonly hidden id="score-copy" aria-label="Your share text" rows="3"></textarea>
+      ${btn('scores','Back to rankings','link')}`;
+  }
+  async function copyScore(link){
+    if(sampleMode()||modal!=='shareBest')return;
+    const name=$('score-name').value.trim(),output=$('score-copy'),status=$('score-feedback');
+    if(!G.validName(name)){
+      status.textContent='Use up to 18 characters including a letter or number. Spaces, dots, dashes and underscores are fine.';
+      output.hidden=true;
+      return;
+    }
+    G.profile(state).name=name;
+    save();
+    output.hidden=false;
+    output.value=(link?G.scoreURL:'')+G.scoreCode(state);
+    output.focus();
+    output.select();
+    status.textContent='Select the text and copy it to share.';
+    try{
+      await navigator.clipboard.writeText(output.value);
+      status.textContent=(link?'Link':'Code')+' copied. Send it to a friend!';
+    }catch{}
+  }
+  function addBest(){
+    return `<label class="score-field">Friend’s link or code<textarea maxlength="512" id="score-import" rows="3" spellcheck="false" placeholder="Paste a BukaBoss link or BB1 code"></textarea></label>
+      <div id="score-check" aria-live="polite"></div>${btn('saveBest','Add to rankings','primary',true)}${btn('scores','Back to rankings','link')}`;
+  }
+  function checkScore(){
+    const f=G.readScore($('score-import').value);
+    const b=G.profile(state),old=f&&b.friends.find(i=>i.id===f.id);
+    let error='';
+    if(!f)error=$('score-import').value.trim()?'That score is incomplete or invalid.':'Ask a friend to share their best from the trophy menu.';
+    else if(f.id===b.id)error='This score is already yours.';
+    else if(old&&old.sale>=f.sale&&old.bonus>=f.bonus)error='You already have these records or better.';
+    else if(!old&&b.friends.length>=100)error='Your board is full. Remove a friend before adding another.';
+    $('score-check').innerHTML=error?`<p>${error}</p>`:`<h3>${escape(f.name)}</h3>${detail('Company sale',f.sale?cash(f.sale):'—')}${detail('Staff bonus',f.bonus?cash(f.bonus):'—')}`;
+    const submit=dialog.querySelector('[data-action="saveBest"]');
+    submit.disabled=!!error;
+    submit.textContent=old?'Update bests':'Add to rankings';
+  }
+  function loadScoreLink(){
+    const hash=new URL(document.URL).hash;
+    if(sampleMode()||!hash.startsWith('#score='))return;
+    incomingCode=hash.slice(7,519);
+    if(!forced()&&!modal)show('addBest');
+  }
+  function scoreAction(id){
+    if(id==='rankSales'||id==='rankBonus'||id==='scores'){
+      if(id!=='scores')ranking=id==='rankSales'?'sale':'bonus';
+      return show(incomingCode?'addBest':'scores');
+    }
+    if(sampleMode())return;
+    if(id==='shareBest'||id==='addBest')return show(id);
+    if(id==='copyLink'||id==='copyCode')return copyScore(id==='copyLink');
+    if(id==='saveBest'&&modal==='addBest'){
+      const raw=$('score-import').value,f=G.readScore(raw);
+      if(!G.addScore(state,raw))return checkScore();
+      if(!f[ranking])ranking=f.sale?'sale':'bonus';
+      scoreMessage=f.name+' added · Best scores saved';
+      save();
+      return show('scores');
+    }
+  }
   function show(name) {
     if(document.body.classList.contains('watching'))expandScene(false);
     if (!modal) tick();
@@ -1468,6 +1623,7 @@
       clients: ['phone','Client book',name==='clients'?clientsView():''],
       guide: ['book', 'How to play', `
         <p><b>Clients.</b> Win a menu, store or delivery app to unlock a returning client. Check Clients for follow-ups. Add-ons are optional and settle separately. Your manager can handle them under Auto projects.</p>
+        <p><b>Leaderboards.</b> Tap the trophy to compare company sales and staff bonuses with friends. Share a new link or code to update your records.</p>
         <p><b>Careers.</b> Open Careers to promote staff, celebrate birthdays and respond to rival offers. Each promotion adds 12% of base pay. HR can handle raises within budget.</p>
         <p><b>Work.</b> Tap the scene, use the work button or press Space. Pay keeps coming automatically. A full day takes nine minutes, with a shorter night. Lunch, deliveries and burger shifts keep the same pay.</p>
         <p><b>Bonus jobs.</b> Serve a kopi order, sort invoices or match parcels. Salary continues during each job. Finish for a guaranteed payout and earn a tip for accuracy. You can put a job aside and resume later. The next job arrives in 30 seconds. Your first three Work taps each cut four seconds off that wait. Old loans take the usual share.</p>
@@ -1485,6 +1641,10 @@
         <p><b>Prestige.</b> Each sale lets you pick a free focus until you sell again. Each star adds 10% of base salary, clicks and winning payouts. Your first five each add RM 2,500 on launch. Spend points on permanent perks anytime using the gold star.</p>
         <p class="desc">Up to 8 hours of progress count while away. Payroll and interest run while projects or affordable HR interviews remain. Dialogs pause play.</p>
         ${btn('close', 'Back to game', 'primary')}`],
+      payrollBonus: ['coins','Pay bonuses',name==='payrollBonus'?payrollBonus():''],
+      scores: ['trophy','Leaderboards',name==='scores'?scoreboard():''],
+      shareBest: ['trophy','Share my best',name==='shareBest'?shareBest():''],
+      addBest: ['cat','Add a friend',name==='addBest'?addBest():''],
       report: ['log', 'Company report', name === 'report' ? report() : ''],
       goals: ['flag','Milestones',name==='goals'?goalsView():''],
       applicants: ['case', roleById(recruiting).name + ' shortlist', name === 'applicants' ? shortlistView() : ''],
@@ -1500,6 +1660,7 @@
         ${btn('close','Explore offices','primary')}`],
       info: [G.jobs[selected].icon, escape(state.active.find(j=>j.id===selected)?.name||G.jobs[selected].name), name === 'info' ? projectDetails(selected) : ''],
       staffGuide: ['admin','Staff guide', `
+        <p><b>Team → Pay bonuses.</b> Reward one employee or everyone eligible. A payout protects recipients from resigning for 36 minutes. A 10% bonus saves 5% of their work time. Two months’ pay saves 25%. Your team average shortens new in-house contracts.</p>
         <p><b>Team size bonus.</b> The first four staff each add 3 points to all in-house projects. Staff 5–10 add 2 each, then 1 each. A team of ten adds 24 points before role and interview traits.</p>
         <p>Role and trait boosts above 12 points have diminishing returns. Gains slow above 80% and cap at 95% before CEO networking. The interview shows the final odds and times.</p>
         <p><b>Admin and Manager</b> boost all projects up to 25%. <b>Marketing</b> specialises in Brand and <b>Developer</b> in Tech. Matching roles give +8% speed. Matching strengths add 5–7% speed, or 8–10% for CEO referrals. Speciality boosts above 15% have diminishing returns.</p>
@@ -1540,6 +1701,14 @@
     $('dialog-content').innerHTML = `<div class="dialog-title">${pixel(sprite, 32)}<h2 id="dialog-title">${title}</h2>${
       forced() ? '' : '<button class="icon-button" aria-label="Close" data-action="close">' + icon('close') + '</button>'
     }</div>${content}`;
+    if(name==='addBest'){
+      $('score-import').value=incomingCode;
+      if(incomingCode){
+        incomingCode='';
+        try{history.replaceState(null,'',document.URL.split('#')[0]);}catch{}
+      }
+      checkScore();
+    }
     if (name==='automation') previewManager();
     if (name==='hiring') previewHr();
     if (name==='treasury') previewCfo();
@@ -1561,6 +1730,18 @@
     render(); save();
   }
   function action(id) {
+    if(id==='payrollBonus'||id==='bonusMember'){
+      recipient=id==='bonusMember'&&!G.staffMood(state,member).cut?member.uid:'all';
+      bonusPercent=25;
+      return show('payrollBonus');
+    }
+    if(id==='sendBonus'&&modal==='payrollBonus'){
+      if(!G.payBonus(state,recipient,bonusPercent))return show('payrollBonus');
+      effect('buy');paneKey=null;close();
+      notify(state.log[0].message);
+      return;
+    }
+    if(['scores','rankSales','rankBonus','addBest','shareBest','copyLink','copyCode','saveBest'].includes(id))return scoreAction(id);
     if (['guide','settings','perks','reset','history','staffGuide','applicants','roster','global','alumni'].includes(id)) return show(id);
     if (id === 'sell') {
       if (!modal) tick();
@@ -1735,7 +1916,15 @@
   $('upgrade-help').onclick = () => show('perks');
   $('sound').onclick = () => action('sound');
   $('manage').onclick = () => show('report');
+  dialog.addEventListener('change',e=>{
+    if(e.target.id==='pay-to'){
+      recipient=e.target.value==='all'?'all':state.people[Number(e.target.value)].uid;
+      show('payrollBonus');
+      $('pay-to').focus({preventScroll:true});
+    }
+  });
   dialog.addEventListener('input',e=>{
+    if(e.target.id==='score-import')checkScore();
     if (e.target.closest('#hr-settings')) previewHr();
     if (e.target.closest('#auto-settings')) previewManager();
     if (e.target.closest('#cfo-settings')) previewCfo();
@@ -1744,6 +1933,16 @@
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const d = b.dataset;
+    if(d.payTier&&modal==='payrollBonus'){
+      bonusPercent=Number(d.payTier);
+      show('payrollBonus');
+      dialog.querySelector('[data-pay-tier="'+bonusPercent+'"]').focus({preventScroll:true});
+      return;
+    }
+    if(d.forget!==undefined&&modal==='scores'){
+      G.profile(state).friends.splice(Number(d.forget),1);
+      save();return show('scores');
+    }
     if(d.client!==undefined){
       if(!modal)tick();
       clientIndex=Number(b.dataset.client);
@@ -1844,6 +2043,8 @@
   preferences();
   render();
   save();
+  window.addEventListener('hashchange',loadScoreLink);
+  loadScoreLink();
   // Settle a hidden interval once, on return, so the 8-hour limit applies to the whole absence.
   setInterval(() => { if (!hidden) tick(); }, 200);
 })();

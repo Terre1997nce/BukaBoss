@@ -1351,3 +1351,50 @@ body:not(.owner) .scene{flex:none;aspect-ratio:2}
  .ask-choices button{flex-direction:column;align-items:start}
  .rank-road{grid-template-columns:.8fr .8fr 1.25fr 1fr}
 }
+
+/* The trophy cabinet and the Team bonus desk */
+.topbar #leaderboard{background:#bdebdc}
+.score-tabs,.score-actions,.pay-tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.score-tabs button,.pay-tiers button,.pay-entry{display:flex;gap:6px;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:13px;font-weight:900;font-size:14px;min-height:44px;background:#fff9e9;box-shadow:0 2px var(--shadow);padding:5px}
+.score-tabs button[aria-pressed=true],.pay-tiers button[aria-pressed=true]{background:#ffd16a;box-shadow:0 3px var(--ink)}
+.score-hero{display:flex;align-items:center;gap:14px;border-radius:17px;padding:13px 17px;background:linear-gradient(112deg,#ffd36b,#fff0bb);border:2px solid #d9883d;margin-top:18px}
+.score-hero>div{min-width:0}
+.score-hero small,.pay-label,.score-field{display:block;font-size:14px;font-weight:900}
+.score-hero b{display:block;font:400 30px/1.15 var(--pixel);overflow-wrap:anywhere}
+dialog .score-rule,#score-check p, #score-feedback{font-size:14px;line-height:1.4;margin:12px 0}
+.score-rows{list-style:none;max-height:33dvh;overflow:auto;margin:0}
+.score-rows li{display:grid;grid-template-columns:31px 1fr auto;align-items:center;gap:8px;padding:9px 8px;font-size:14px;font-weight:900;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.score-rows li>b{max-width:145px;text-align:right;font-variant-numeric:tabular-nums}
+.score-rows li.mine,.pay-total{color:#075f4d;background:#d8f6e4;border-radius:12px;border:1px solid #79bca5}
+.medal{display:grid;place-items:center;border-radius:50%;height:30px;color:var(--ink);background:#f5e3cb}
+.medal:is(.m1,.m2,.m3){border:2px solid var(--ink);box-shadow:inset 1px 2px 0 #fffa,0 2px #98613955}
+.medal.m1{background:#ffcb50}.medal.m2{background:#c2dbef}.medal.m3{background:#edaa73}
+.score-empty{text-align:center;font-size:14px;color:#8a603a;background:#fff6df;border:2px dashed #e7c497;border-radius:14px;padding:16px}
+.score-actions{margin:16px 0 10px;gap:10px}
+dialog .score-actions button{font-size:19px;line-height:1.15;margin:0;min-height:48px;padding:6px 3px}
+dialog .primary:disabled{opacity:.55;filter:grayscale(.55)}
+.score-field input,.score-field textarea,.score-field select,#score-copy{width:100%;border:2px solid var(--ink);border-radius:11px;background:#fffdf8;color:var(--ink);font:800 16px/1.3 Nunito,sans-serif;padding:10px;margin:5px 0 12px;resize:vertical;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+.score-field textarea,#score-copy{font:14px/1.35 monospace;overflow-wrap:anywhere}
+.score-manage,.pay-list{padding:10px 0;border-top:2px dashed var(--rule);font-size:14px}
+.score-manage summary,.pay-list summary{font-weight:900;cursor:pointer}
+.score-manage div,.pay-total{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0}
+#dialog:is([data-page=scores],[data-page=payrollBonus],[data-page=shareBest],[data-page=addBest]) .link{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;margin:auto}
+.score-manage div button.link{margin:0!important}
+.pay-entry{width:100%;background:#ffedac;justify-content:flex-start;padding:6px 12px;margin:8px 0}
+.pay-entry span{margin-left:auto;color:#805132}
+.pay-tiers{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:7px}
+.pay-tiers button{font-size:15px;padding:4px}
+.pay-total{margin:15px 0 5px;padding:10px 12px;font-size:14px}
+.pay-total strong{white-space:nowrap}
+#dialog[data-page=payrollBonus] .detail-row{padding:6px 0;font-size:14px}
+#dialog[data-page=payrollBonus] .primary{margin-top:10px}
+#team-mail.leaving,.notice-pay{border:2px solid #c65337;background:#ffe2c7;color:#972e27}
+.notice-pay{border-radius:12px;padding:10px;font-size:14px;margin:8px 0}
+@media(max-width:570px){.topbar{gap:5px}.topbar .calendar{margin-right:0;gap:4px}.topbar .calendar .pixel{display:none}}
+@media(max-width:465px){.topbar #time{display:none}.topbar .square{width:34px;height:34px}.topbar .calendar{font-size:19px}}
+@media(max-width:385px){.topbar .calendar{display:none}.score-tabs button{font-size:13px;gap:3px}.score-tabs .pixel{display:none}.pay-tiers button{font-size:13px}.score-hero{padding:10px}.score-hero b{font-size:26px}}
+
+#pay-reminder{position:fixed;z-index:6;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:9px 14px;background:#ffe1b6;color:#922f20;box-shadow:0 3px var(--ink);border:2px solid var(--ink);border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;max-width:93vw;font-size:15px;font-weight:900}
+#pay-reminder[hidden],#pay-reminder.in-view,body:has(dialog[open]) #pay-reminder{display:none}
+dialog .score-actions .primary{font-size:23px}
+dialog .score-actions .secondary{font-size:16px}

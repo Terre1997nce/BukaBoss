@@ -1,6 +1,6 @@
 # BukaBoss
 
-**[Play BukaBoss in your browser](https://terre1997nce.github.io/BukaBoss/)** · [Download for offline play](https://github.com/Terre1997nce/BukaBoss/releases/download/player-1.0.1/BukaBoss.zip)
+**[Play BukaBoss in your browser](https://terre1997nce.github.io/BukaBoss/)** · [Download for offline play](https://github.com/Terre1997nce/BukaBoss/releases/download/player-1.1.0/BukaBoss.zip)
 
 It’s your first day in KL. You have RM 0, a desk job and a kitten named Kopi. The moment you save your first RM 5,000, your boss fires you.
 
@@ -32,10 +32,18 @@ Move into a shoplot, grow into your own KL tower and open offices around the wor
 - A Workaholic speeds up projects. A Perfectionist trades some speed for better odds. A Social butterfly improves the team's odds. A Risk-taker earns more on Bold wins. Check profiles for birthdays and rival offers.
 - Enable **Auto-promote staff** under **HR hiring** to let HR handle raises within the gross salary budget, after reserving pay for target hires. A cash check also accounts for employer contributions, debt, bills and possible losses.
 
+## Staff bonuses and friend rankings
+
+- Open **Team → Pay bonuses** to reward one employee or everyone eligible. Choose 10%, 25%, 50%, 100% or 200% of monthly salary. Review cash left and how long you can cover payroll and interest before confirming.
+- Each recipient stays for 36 minutes of company time and needs 5% to 25% less time for their share of the work. The average across salaried staff applies to new in-house jobs. Existing contracts and outsourced work keep their timings.
+- Without a bonus, notice risk starts at 3% after 18 minutes and rises by 3 points every 9 minutes up to 22%. Passing someone over adds 7 points within that limit. If someone gives notice, pay a bonus within three minutes of active play to keep them. That countdown pauses while you’re away.
+- Tap the **trophy** to compare **Company sale**, the highest cash balance at a debt-free sale, and **Staff bonus**, the largest single payout. One team payment counts as a single payout. Each board keeps the best result per save, with shared ranks for ties.
+- Choose **Share my best** to copy a link or code with your nickname, random save ID and both records. Pick a nickname that keeps personal details private. Open a link or paste a code into **Add friend**, then confirm. Rankings stay on your device and rely on honest play. Send a fresh score when you beat your best.
+
 ## Saving your game
 
 Your career saves automatically in this browser on this device. Return to the same site and browser profile to continue. Up to eight hours of progress can accrue while you’re away. Clearing site data removes your save.
 
-For offline play, extract the [download](https://github.com/Terre1997nce/BukaBoss/releases/download/player-1.0.1/BukaBoss.zip) and open **BukaBoss.html**. The downloaded game, website and Android app each keep their own save.
+For offline play, extract the [download](https://github.com/Terre1997nce/BukaBoss/releases/download/player-1.1.0/BukaBoss.zip) and open **BukaBoss.html**. The downloaded game, website and Android app each keep their own save.
 
 Salary deductions and borrowing rates are simplified game mechanics. The game includes the Fredoka and Nunito fonts. Their licences are in [assets/fonts](assets/fonts).

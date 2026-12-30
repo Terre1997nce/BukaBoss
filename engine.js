@@ -298,7 +298,7 @@ const Game = (() => {
     if(p.partner||grade(p)===3)return null;
     const offset=(p.face+3*p.nature)%7;
     if(!p.party&&p.xp>=8+offset)return {key:'party',title:'Birthday',price:250,bonus:3,free:'Send birthday wishes',paid:'Throw a party'};
-    if(!p.rival&&p.xp>=24+offset)return {key:'rival',title:'Rival offer',price:Math.round(rolePay(p).gross/4),bonus:5,free:'Offer mentoring',paid:'Give a loyalty bonus'};
+    if(!p.rival&&p.xp>=24+offset)return {key:'rival',title:'Rival offer',price:Math.round(rolePay(p).gross/4),bonus:5,free:'Offer mentoring',paid:'Give a loyalty gift'};
     return null;
   }
   function recognize(s,p,paid){
@@ -395,6 +395,7 @@ const Game = (() => {
       s.accounts.clients??=newClients();
       s.accounts.promotions??=0;
       s.accounts.gifts??=0;
+      for(const p of s.people)onboard(s,p);
       s.accounts.outsourcing ??= 0;
       s.accounts.rescue ??= 0;
       s.accounts.impact ??= newImpact();
@@ -416,6 +417,162 @@ const Game = (() => {
   const total = (s, key) => roles.reduce((sum, r) => sum + s.team[r.id] * (r[key] || 0), 0);
   // One fictional pay month lasts four 9-minute workdays. Simplified flat contributions.
   const PAY_PERIOD = 2160;
+  // A pay month is four shifts. Pay is per employee and only affects future in-house signings.
+  const SHIFT=PAY_PERIOD/4;
+  const bonusTiers=[10,25,50,100,200].map((percent,i)=>({percent,cut:[5,10,15,20,25][i]}));
+  const staffState=(s,p)=>s.accounts?.retention?.[p.uid];
+  function onboard(s,p){
+    if(p.partner||!s.accounts)return;
+    const rows=s.accounts.retention??={};
+    rows[p.uid]??={check:s.time+SHIFT*2,missed:0,until:0,cut:0,passed:false,notice:0};
+  }
+  function staffMood(s,p){
+    if(p.partner)return {partner:true,cut:0,risk:0};
+    const row=staffState(s,p);
+    if(!row)return {cut:0,risk:3,check:SHIFT*2};
+    const cut=row.until>s.time?row.cut:0;
+    return {cut,remaining:Math.max(0,row.until-s.time),notice:row.notice,
+      check:Math.max(0,row.check-s.time),missed:row.missed,passed:row.passed,
+      risk:cut?0:Math.min(22,3+row.missed*3+(row.passed?7:0))};
+  }
+  function staffOutput(s,recipients=[],cut=0){
+    const paid=s.people.filter(p=>!p.partner);
+    if(!paid.length)return 0;
+    return round(paid.reduce((sum,p)=>sum+(recipients.includes(p)?cut:staffMood(s,p).cut),0)/paid.length);
+  }
+  function bonusQuote(s,uid='all',percent=25){
+    const tier=bonusTiers.find(t=>t.percent===percent);
+    if(!tier||s.phase!=='owner')return null;
+    const eligible=s.people.filter(p=>!p.partner&&!staffMood(s,p).cut);
+    const selected=eligible.filter(p=>uid==='all'||p.uid===uid);
+    if(!selected.length)return null;
+    const amount=round(selected.reduce((n,p)=>n+round(rolePay(p).gross*percent/100),0));
+    const left=round(s.cash-amount),costs=burn(s);
+    const exposed=round(s.active.reduce((total,j)=>total+j.loss,0));
+    const horizon=Math.max(60,...s.active.map(j=>j.due-s.time));
+    const reserve=round(costs*horizon+exposed);
+    return {selected,amount,left,cut:tier.cut,output:staffOutput(s,selected,tier.cut),ignored:eligible.length-selected.length,
+      allowed:left>0&&amount>0&&Number.isSafeInteger(Math.round(amount*100)),runway:costs?Math.max(0,Math.floor(left/costs)):Infinity,
+      reserve,risky:left<reserve};
+  }
+  function payBonus(s,uid,percent){
+    const q=bonusQuote(s,uid,percent);
+    if(!q?.allowed)return false;
+    const a=s.accounts;
+    s.cash=q.left;
+    a.payroll=round(a.payroll+q.amount);
+    a.staffBonuses=round((a.staffBonuses||0)+q.amount);
+    for(const p of s.people){
+      if(p.partner)continue;
+      onboard(s,p);
+      const row=staffState(s,p);
+      if(q.selected.includes(p)){
+        Object.assign(row,{until:s.time+PAY_PERIOD,check:s.time+PAY_PERIOD+SHIFT,missed:0,passed:false,cut:q.cut,notice:0,seen:false});
+      }else if(row.until<=s.time)row.passed=true;
+    }
+    if(q.amount>(s.legacy.biggestBonus||0)){
+      s.legacy.biggestBonus=q.amount;
+      s.legacy.bonusCount=q.selected.length;
+    }
+    const who=q.selected.length===1?q.selected[0].name:q.selected.length+' employees';
+    log(s,who+' · Bonus paid '+cash(q.amount)+' · New projects take '+q.output+'% less time.','win');
+    return true;
+  }
+  // Only a public nickname, a save-specific ID and two personal bests travel with a score.
+  const scoreURL='https://terre1997nce.github.io/BukaBoss/#score=';
+  const validName=name=>typeof name==='string'&&name===name.trim()&&/^[\p{L}\p{M}\p{N} ._-]{1,18}$/u.test(name)&&/[\p{L}\p{N}]/u.test(name);
+  function profile(s){
+    if(!s.legacy.board){
+      const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('');
+      s.legacy.board={id,name:'Boss '+id.slice(-4).toUpperCase(),friends:[]};
+    }
+    return s.legacy.board;
+  }
+  function scoreCode(s){
+    const {id,name}=profile(s),{sale,bonus}=bestScores(s);
+    const encoded=btoa(encodeURIComponent(name)).replace(/=+$/,'').replaceAll('+','-').replaceAll('/','_');
+    return ['BB1',id,Math.round(sale*100),Math.round(bonus*100),encoded].join('.');
+  }
+  function readScore(raw){
+    if(typeof raw!=='string'||raw.length>512)return null;
+    const code=raw.trim().replace(/^https:\/\/terre1997nce\.github\.io\/BukaBoss\/(?:\?[^#]*)?#score=/i,'');
+    const match=/^BB1\.([a-f0-9]{16})\.(\d{1,16})\.(\d{1,16})\.([\w-]{1,240})$/.exec(code);
+    if(!match)return null;
+    const [,id,a,b,encoded]=match,sale=Number(a),bonus=Number(b);
+    if(!Number.isSafeInteger(sale)||!Number.isSafeInteger(bonus)||(!sale&&!bonus)||(sale>0&&sale<SALE*100))return null;
+    try{
+      const name=decodeURIComponent(atob(encoded.replaceAll('-','+').replaceAll('_','/')));
+      if(validName(name))return {id,name,sale:sale/100,bonus:bonus/100};
+    }catch{}
+    return null;
+  }
+  function addScore(s,raw){
+    const incoming=readScore(raw),board=profile(s);
+    if(!incoming||incoming.id===board.id)return false;
+    const old=board.friends.find(f=>f.id===incoming.id);
+    if(!old){
+      if(board.friends.length>=100)return false;
+      board.friends.push(incoming);
+    }else{
+      if(incoming.sale<=old.sale&&incoming.bonus<=old.bonus)return false;
+      old.name=incoming.name;
+      old.sale=Math.max(incoming.sale,old.sale);
+      old.bonus=Math.max(incoming.bonus,old.bonus);
+    }
+    return true;
+  }
+  function standings(s,key){
+    const {id,name,friends}=profile(s);
+    const rows=[{id,name,...bestScores(s)},...friends].filter(f=>f[key]>0).sort((a,b)=>b[key]-a[key]);
+    let rank=0;
+    return rows.map((f,i)=>{
+      if(!i||rows[i-1][key]!==f[key])rank=i+1;
+      return {rank,me:f.id===id,name:f.name,id:f.id,value:f[key]};
+    });
+  }
+  function bestScores(s){
+    return {sale:Math.max(s.legacy.biggestSale||0,...s.legacy.history.map(h=>Number.isFinite(h.cash)?h.cash:0)),bonus:s.legacy.biggestBonus||0};
+  }
+  // The UI arms each countdown only after displaying the warning.
+  function showNotices(s){
+    for(const p of s.people){
+      const row=staffState(s,p);
+      if(row?.notice)row.seen=true;
+    }
+  }
+  function nextReview(s,away){
+    let wait=Infinity;
+    for(const p of s.people){
+      const row=staffState(s,p);
+      if(row?.notice){if(row.seen&&!away)wait=Math.min(wait,row.notice);}
+      else if(row)wait=Math.min(wait,Math.max(1,row.check-s.time));
+    }
+    return wait;
+  }
+  function reviewPay(s,dt,away,random){
+    for(const p of [...s.people]){
+      const row=staffState(s,p);
+      if(!row)continue;
+      // Never take away the opportunity to counter a resignation while the game is closed.
+      if(row.notice){
+        if(!away&&row.seen)row.notice-=dt;
+        if(row.notice<=0){
+          removeEmployee(s,p);
+          s.accounts.resignations=(s.accounts.resignations||0)+1;
+          log(s,p.name+' resigned after missing bonuses. Signed projects keep their terms.','loss');
+        }
+        continue;
+      }
+      if(row.check>s.time)continue;
+      const risk=staffMood(s,p).risk;
+      row.missed=Math.min(7,row.missed+1);
+      row.check=s.time+SHIFT;
+      if(random()*100<risk){
+        row.notice=180;
+        log(s,p.name+' gave notice. Pay a bonus within 3 minutes of play to keep them.','loss');
+      }
+    }
+  }
   function slip(r) {
     const gross = r.gross;
     const epf = round(gross * .11), socso = round(gross * .005);
@@ -709,6 +866,8 @@ const Game = (() => {
     }));
     const boost = contributors.reduce((sum, item) => sum + item.bonus, 0);
     const ordinaryOdds=odds(j.chance,boost,s.people.length);
+    const baseSeconds=Math.max([72,84,100][i] || 120, Math.ceil(j.seconds*100 / (100 + speed(s,j))));
+    const bonusCut=staffOutput(s);
     const network=s.team.ceo ? Math.min(j.publicSector?14:8,(j.publicSector?98:97)-ordinaryOdds) : 0;
     return {
       ...j, id: i, contributors,
@@ -717,7 +876,8 @@ const Game = (() => {
       headcount:headcountBonus(s.people.length),
       network, chance: ordinaryOdds+network,
       speed: speed(s,j),
-      seconds: Math.max([72,84,100][i] || 120, Math.ceil(j.seconds*100 / (100 + speed(s,j))))
+      ...(bonusCut?{bonusCut,baseSeconds}:{}),
+      seconds: baseSeconds-Math.round(baseSeconds*bonusCut/100)
     };
   }
   function start(s, i, random = Math.random, outsourced = false, repeat = false, bold = false) {
@@ -783,6 +943,7 @@ const Game = (() => {
       s.accounts.hrHires++;
     }
     s.people.push(candidate);
+    onboard(s,candidate);
     s.round++;
     s.team[id]++;
     s.staff++;
@@ -810,14 +971,18 @@ const Game = (() => {
   function release(s, uid) {
     const person = s.people.find(p => p.uid === uid);
     if (!person || s.phase !== 'owner' || s.active.length) return false;
-    s.people = s.people.filter(p => p.uid !== uid);
+    removeEmployee(s,person);
+    log(s, 'Released ' + person.name + '. Payroll is ' + cash(payroll(s)) + '/sec.');
+    return true;
+  }
+  function removeEmployee(s,person){
+    if(s.accounts.retention)delete s.accounts.retention[person.uid];
+    s.people = s.people.filter(p => p!==person);
     s.team[person.role]--;
     s.staff--;
     if (!s.team.manager) s.auto.enabled=false;
     if (!s.team.cfo) s.cfo.enabled=false;
     if (!s.team.hr) { s.hr.enabled=false; s.hr.next=0; }
-    log(s, 'Released ' + person.name + '. Payroll is ' + cash(payroll(s)) + '/sec.');
-    return true;
   }
   function upgrade(s) {
     const next = offices[s.office + 1];
@@ -838,11 +1003,12 @@ const Game = (() => {
   }
   function sell(s,focus=s.legacy.focus || 'steady',random=Math.random) {
     if (!canSell(s) || !focusOf(focus)) return false;
+    s.legacy.biggestSale=Math.max(bestScores(s).sale,s.cash);
     const gain = prestigeGain(s);
     const extra=bidReward(s);
     s.legacy.bidPoints=(s.legacy.bidPoints||0)+extra;
     s.legacy.history.unshift({day: clock(s.time).day, cash:s.cash, office:s.office, staff:s.staff,extra,
-      won:s.won, lost:s.lost, branches:s.branches.length, stars:gain, previousBest:s.legacy.best, benefit:impact(s).total,
+      paidBonuses:s.accounts.staffBonuses||0,won:s.won, lost:s.lost, branches:s.branches.length, stars:gain, previousBest:s.legacy.best, benefit:impact(s).total,
       focus:s.legacy.focus,goals:s.accounts.goals.length});
     s.legacy.history.length = Math.min(s.legacy.history.length, 30);
     s.legacy.alumni = s.people.slice();
@@ -1171,7 +1337,7 @@ const Game = (() => {
       const ordinary=round(s.people.reduce((n,p)=>n+round(slip(rolePay(p)).cost/PAY_PERIOD),0));
       const salarySaved=round(ordinary-wages);
       const fees=interest(s),costs=round(wages+fees);
-      const dt = Math.min(left,s.hr.enabled?s.hr.next-s.time:Infinity,
+      const dt = Math.min(left,nextReview(s,away),s.hr.enabled?s.hr.next-s.time:Infinity,
         costs ? Math.ceil(Math.round(s.cash*100)/Math.round(costs*100)) : Infinity,
         ...s.active.map(j=>s.auto.enabled&&s.auto.requests&&j.askAt>s.time&&!j.answer?j.askAt-s.time:j.due-s.time));
       s.time += dt;
@@ -1224,13 +1390,14 @@ const Game = (() => {
         newsAfterResult(s);
       }
       if (due.length) awardGoals(s);
+      reviewPay(s,dt,away,random);
       if (insolvent(s)) return;
       handleRequests(s,random);
       if(due.length)autoPromote(s);
       for (const j of due) {
         if (!j.remaining) continue;
         const next=offer(s,j.id,false,!!j.bold);
-        if (!canRepeat(s,next)) {
+        if (s.staff<next.staff || inHouse(s)>=slots(s) || !canRepeat(s,next)) {
           log(s,'Repeat stopped to protect cash · '+next.name+'.','goal');
           continue;
         }
@@ -1244,6 +1411,8 @@ const Game = (() => {
     }
   }
   return { TARGET, SALE, perks, offices, jobs, roles, cash, price, pay, slots, working,
+    scoreURL,validName,profile,scoreCode,readScore,addScore,standings,
+    bonusTiers,bonusQuote,payBonus,staffMood,staffOutput,bestScores,showNotices,
     clients,clientStep,commission,needs,startClient,pending,requestQuote,fitsRequest,answer,
     ranks,thresholds,personalities,grade,rankName,ready,rolePay,raisePlan,promote,moment,recognize,
     BONUS_WAIT, BONUS_STEP, bonusOffer, startBonus, playBonus,

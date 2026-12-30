@@ -36,6 +36,7 @@ const sprites = (() => {
     parcel:path('M4 13L24 4L44 13V36L24 45L4 36Z','#ee9c59')+path('M4 13L24 4L44 13L24 22Z','#ffda8f')+
       path('M4 13L24 22V45L4 36Z','#ffbd6c')+path('M13 9L20 6L39 15V25L32 28V18Z',paper,ink,1.7)+
       line('M9 27L18 31M9 32L14 34','#894131',2.5),
+    trophy:path('M14 9H4Q2 23 16 25M34 9H44Q46 23 32 25',orange)+box(21,26,6,12,2,gold)+box(12,36,24,7,2,orange)+path('M10 5H38Q38 30 24 30T10 5Z',gold)+line('M15 10L16 14',paper,3)+smile(24,19)+line('M19 39.5H29',paper,2),
     case:box(15,6,18,14,4,orange)+box(4,13,40,29,6,'#de7c37')+box(4,12,40,18,5,'#ffb957')+box(19,25,10,10,2,gold)+line('M10 17H25',paper),
     moon:path('M19 5A19 19 0 1 0 43 29Q17 34 19 5Z',gold)+line('M9 26q3 4 6 0 M19 31q3 4 6 0')+path('M34 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z',paper),
     sun:Array.from({length:8},(_,i)=>group('rotate('+i*45+' 24 24)',line('M24 2V6',ink,3.6))).join('')+dot(24,24,13.5,gold,ink)+smile(24,24),
