@@ -182,17 +182,18 @@ const OfficeLife=(()=>{
     seats.forEach(([u,v],i)=>{
       const [x,y]=P(u,v);
       if(!seatIndices.has(i))queue(y-.5,()=>A.chair(u,v,r));
-      queue(y+8,()=>A.station(u,v,r,seatIndices.has(i),t,i));
+      queue(y+8,()=>A.station(u,v,r,seatIndices.has(i),t,i,actors[i]?.rank||0));
       if(seatIndices.has(i))lights.push([x+18,y-18]);
     });
     for(const p of people){
       const {a,act,dir,walk,carry,i}=p,[x,y]=P(...p.p);
       const what=p.late&&act==='type'?'late':act;
       const look=outfitFor(a,day),activity=actions[what]||'At work';
-      focus.push({x,y:y-(a.hero?26:20),name:a.name,what,text:look?look.name+' · '+activity:activity,i});
+      const badge=a.rank?Game.rankName(a)+' · ':'';
+      focus.push({x,y:y-(a.hero?26:20),name:a.name,what,text:badge+(look?look.name+' · '+activity:activity),i});
       if(act==='toilet')continue;
       queue(y+(act==='pose'?14:0),()=>{
-        A.person(x,y,a.face%7,act,t,dir,{walk,carry,hero:a.hero,suit:accents[a.role],outfit:look?.style});
+        A.person(x,y,a.face%7,act,t,dir,{walk,carry,hero:a.hero,rank:a.rank,suit:accents[a.role],outfit:look?.style});
       });
     }
     if(sec>=416&&sec<497){
@@ -350,7 +351,7 @@ const OfficeLife=(()=>{
     const ctx=canvas.getContext('2d',{alpha:false});
     const base=A.layer(),bg=base.getContext('2d');
     let baseKey='',last=0,mark=0,epoch=0,previous=null,reference,level,room=0;
-    let sinceWork=-100,sinceWin=-100,sinceLoss=-100,arrivals=new Map(),known=[],focus=[],inspect=null;
+    let sinceWork=-100,sinceWin=-100,sinceLoss=-100,arrivals=new Map(),known=[],focus=[],inspect=null,occasion='';
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const update=(el,txt)=>{if(el.textContent!==txt)el.textContent=txt};
     function tick(now,force=false){
@@ -406,7 +407,7 @@ const OfficeLife=(()=>{
         win:live-sinceWin>=0&&live-sinceWin<3,loss:live-sinceLoss>=0&&live-sinceLoss<3,typing:live-sinceWork>=0&&live-sinceWork<1.1};
       focus=mode==='home'?bedroom(t,sec,env):streetMode?street(view):office(s,view,ctx);
       const pick=inspect&&now<inspect.until?focus.find(p=>p.name===inspect.name):null;
-      const text=pick?pick.name+' · '+pick.text:describe(view,focus);
+      const text=pick?pick.name+' · '+pick.text:view.win&&occasion?occasion:describe(view,focus);
       update(ui.caption,text);
       if(canvas.getAttribute('aria-label')!==text)canvas.setAttribute('aria-label',text);
       if(canvas.dataset.mode!==mode)canvas.dataset.mode=mode;
@@ -440,7 +441,7 @@ const OfficeLife=(()=>{
       inspect=actor?{name:actor.name,until:performance.now()+4700}:null;
       sync();
     });
-    return {sync,work:()=>{sinceWork=ui.state().time},result:won=>{if(won)sinceWin=ui.state().time;else sinceLoss=ui.state().time}};
+    return {sync,work:()=>{sinceWork=ui.state().time},result:(won,label='')=>{occasion=label;if(won)sinceWin=ui.state().time;else sinceLoss=ui.state().time}};
   }
   return {create,phase,traffic};
 })();

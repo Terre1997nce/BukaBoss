@@ -97,6 +97,21 @@ const sprites = (() => {
     path('M31 18C30 1 59 -5 70 12L72 16Q55 10 31 18Z',teal)+
     path('M43 15Q76 7 79 15L73 18Z',gold)+line('M39 9L47 6',paper,2.6)+
     line('M68 43H78')+path('M52 41L66 40Q74 43 67 48H55','#fff2da')+'</g></g>';
+  // Client stickers share the same cocoa outlines as the applicant portraits.
+  function client(skin,shirt,hair,detail){
+    return path('M6 45Q6 33 24 33Q42 33 42 45Z',shirt)+path('M17 36L24 44L31 36',paper)+
+      oval(24,23,17,16,skin,ink)+hair+oval(13,29,3,2,pink)+oval(35,29,3,2,pink)+
+      [17,31].map(x=>oval(x,24,2,3,ink)+dot(x-.55,23,.75,'white')).join('')+
+      line('M21 31Q24 34 27 31',ink,1.7)+detail;
+  }
+  a.lim=client('#ffce99',teal,path('M7 23Q2 10 15 7L12 16L9 22ZM41 23Q46 10 35 7L36 16Z','#e2d3c4')+
+    path('M19 7L15 3Q21 1 24 6Q25 1 32 3L29 8','#e2d3c4'),
+    oval(16,24,6,5,'none',ink,1.6)+oval(32,24,6,5,'none',ink,1.6)+line('M22 24H26',ink,2)+
+    path('M24 29Q20 26 17 32L24 30L31 32Q28 26 24 29Z','#98654c',ink,1.2));
+  a.mira=client('#f4ac72',gold,path('M24 3Q4 2 5 23L2 40L13 42L23 37Q1 30 12 18Q24 19 31 11Q47 29 19 39L33 45L45 39L43 21Q42 3 24 3Z','#9f80d9'),
+    path('M35 33L38 36L42 35L41 40L36 41L33 37Z',gold,ink,1.6)+dot(37,38,1.4,pink));
+  a.ravi=client('#c88358','#ed745c',path('M8 25Q-1 14 9 10Q9 4 17 6Q21 -1 28 5Q38 1 39 11Q47 12 40 24L34 15Q25 20 14 16Z','#473448'),
+    path('M8 27L15 32L20 30L24 34L28 30L34 32L40 27Q38 40 24 40Q10 40 8 27Z','#473448',ink,1.5)+line('M21 33Q24 35 27 33',paper,1.8));
   const result=Object.fromEntries(Object.entries(a).map(([id,body])=>[id,frame(body)]));
   result.courier=frame(courier).replace('0 0 48 48','0 -3 105 92');
   return result;

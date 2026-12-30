@@ -14,12 +14,12 @@
   <meta property="og:image:alt" content="Kopi delivers a contract in the BukaBoss shoplot office.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" id="favicon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=7">
-  <script src="engine.js?v=7" defer></script>
-  <script src="sprites.js?v=7" defer></script>
-  <script src="pixel-art.js?v=7" defer></script>
-  <script src="life.js?v=7" defer></script>
-  <script src="app.js?v=7" defer></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="engine.js?v=8" defer></script>
+  <script src="sprites.js?v=8" defer></script>
+  <script src="pixel-art.js?v=8" defer></script>
+  <script src="life.js?v=8" defer></script>
+  <script src="app.js?v=8" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -102,6 +102,10 @@
           <div id="owner-panel" hidden>
             <div id="office-line"></div>
             <button type="button" id="goal-strip" data-action="goals"></button>
+            <div id="company-inbox">
+              <button id="client-mail" data-action="clients"></button>
+              <button id="team-mail" data-action="careers" hidden></button>
+            </div>
             <div class="project-head"><strong id="active-count"></strong><span id="record"></span></div>
             <div id="active"></div>
             <div id="manager-strip" hidden>

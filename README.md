@@ -8,13 +8,24 @@ In BukaBoss, a Malaysian idle business game, your first contract could be a menu
 
 [![Kopi rides through the shoplot during a viral campaign](assets/bukaboss-preview.jpg)](https://terre1997nce.github.io/BukaBoss/)
 
-[Download a 31-second gameplay video, screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-7/BukaBoss-Share.zip)
+[Download a 31-second gameplay video, 16 screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-8/BukaBoss-Share.zip)
 
 ## In a hurry to buka company?
 
 [Try a bonus job](https://terre1997nce.github.io/BukaBoss/#review-jobs) without changing your save. Serve drinks in order, file invoices from lowest to highest, then flip parcels to find matching pairs. Each completed job pays RM 180 plus a possible RM 60 tip at starting rates. Salary keeps coming in, even if you put a job aside.
 
 The next job arrives in 30 seconds. Your first three Work taps each cut four seconds off the wait. A timed playthrough with all tips, those three taps and no upgrades reached RM 5,000 in 5m 22s. Your time depends on how quickly you play.
+
+## Clients and careers
+
+[Try Uncle Lim's request](https://terre1997nce.github.io/BukaBoss/#review-clients) or [promote a teammate](https://terre1997nce.github.io/BukaBoss/#review-careers). Both previews use a sample company and leave your saved career alone.
+
+- Win Kopitiam Menu, Batik Web Store or Delivery App to meet Uncle Lim, Kak Mira or Ravi. Open **Clients** for the next job. Each client has five projects. A loss leaves your place intact. Selling the company resets its client book.
+- A client may ask for more work partway through a project. Add time for a guaranteed fee, take an Express bet with its own odds, or leave the deal alone. Ignoring a request is free. The original win chance stays fixed.
+- Turn on **Handle clients** under **Auto projects** for follow-ups and replies while away. Managers consider Express at a risk setting of 60% or higher. Cash reserves and risk limits still apply.
+- Open **Careers** or **Team → View staff**. People on an in-house contract at signing earn 2 XP for a win or 1 for a loss. Promote them at 6, 28 and 120 XP. Each promotion adds 12% of starting salary and strengthens a personality perk. Co-founders keep their progress and draw no salary.
+- A Workaholic speeds up projects. A Perfectionist trades some speed for better odds. A Social butterfly improves the team's odds. A Risk-taker earns more on Bold wins. Check profiles for birthdays and rival offers.
+- Enable **Auto-promote staff** under **HR hiring** to let HR handle raises within the gross salary budget, after reserving pay for target hires. A cash check also accounts for employer contributions, debt, bills and possible losses.
 
 ## A day in Kuala Lumpur
 
@@ -46,6 +57,6 @@ Explore [HR hiring](https://terre1997nce.github.io/BukaBoss/#review-hr), [execut
 
 The game saves in the current browser profile on this device. Use the same browser and address to continue. Up to eight hours of progress can accrue while away.
 
-For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-7/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
+For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-8/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
 
 The salary deductions and borrowing rates are simplified game mechanics. The game includes the Fredoka and Nunito fonts. Their licenses are in [assets/fonts](assets/fonts).

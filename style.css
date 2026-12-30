@@ -1305,3 +1305,84 @@ body:not(.owner) .scene{flex:none;aspect-ratio:2}
   #review-bar button{flex:auto}
   #work:has(#work-verb){font-size:clamp(26px,7.8vw,34px)}
 }
+
+/* Client book and career reviews */
+#company-inbox{display:flex;gap:9px;margin:-4px 0 14px}
+#company-inbox button,.client-tabs button,.client-chat,.quote-head,.story-brand,.client-route li{
+ display:flex;align-items:center;gap:9px;text-align:left;font-weight:900
+}
+#company-inbox button{flex:auto;border:1.6px solid #9fcfbb;background:#e3f8ef;border-radius:13px;padding:7px 11px;line-height:1.18}
+#company-inbox button:hover,.client-tabs button:hover,.ask-choices button:enabled:hover{border-color:var(--ink);filter:brightness(.97)}
+#company-inbox #team-mail{background:#f2ecff;border-color:#cabbe9}
+#company-inbox button.incoming{background:#ffedcd;border-color:#eb9641;box-shadow:0 2px #f4b353}
+#company-inbox strong{margin-left:auto;color:var(--green);white-space:nowrap}
+#company-inbox small,.client-tabs small,.client-deal small,.career-card small,.ask-choices small{
+ display:block;font-weight:800;color:#655346;font-size:13px;margin-top:2px
+}
+#company-inbox b,.client-tag,.nature{color:#106754}
+#team-mail b,.nature{color:#69499a}
+.client-tag{display:block;font-size:12px;font-weight:900}
+.staff-note{color:#9a4908}
+#dialog[data-page=clients],#dialog[data-page=member]{width:min(96%,475px);padding:20px}
+#dialog[data-page=clients] .dialog-title,#dialog[data-page=member] .dialog-title{margin-bottom:12px}
+.client-tabs,.rank-road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.client-tabs button{font-size:14px;background:#f9efd9;border:2px solid transparent;border-radius:15px;gap:5px;padding:6px;line-height:1.19}
+.client-tabs button[aria-pressed=true]{background:#ffe495;border-color:var(--ink);box-shadow:0 3px var(--ink)}
+.client-tabs small{color:var(--green)}
+.story-brand,.quote-head{justify-content:space-between;line-height:1.2}
+.story-brand{margin:17px 0 9px;font-size:18px}
+.story-brand small{font-size:12px;color:var(--muted);text-align:right}
+.client-chat,.client-deal,.career-card,.staff-event{border:2px solid #96cdb5;border-radius:16px;padding:12px;background:#e9f9ee;font-size:15px}
+.client-chat{font-weight:750;gap:12px}
+.client-chat b,.quote-head b{font-size:18px;color:#065c4c;font-weight:1000}
+.ask-choices{margin:9px 0;display:grid;gap:8px}
+.ask-choices button,.quote-head button{font-weight:900;font-size:15px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;background:#ffe395;border:2px solid var(--ink);border-radius:12px;box-shadow:0 2px var(--ink)}
+.ask-choices button:nth-child(2){background:#ffc4a5}
+.ask-choices button:nth-child(3){background:#fff9ec}
+.ask-choices button:disabled{opacity:.6;flex-wrap:wrap;box-shadow:none}
+.ask-choices small{text-align:right;margin:0}
+.quote-head button{padding:6px 10px;font-size:13px;white-space:nowrap}
+.client-deal .quote-head{margin-bottom:6px}
+#dialog .client-deal .primary,#dialog .career-card .primary{font-size:22px;min-height:45px;margin:10px 0 3px;padding:5px}
+#dialog .quiet{font-size:13px;line-height:1.33;margin:12px 0}
+.client-route{margin:14px 0 0;padding:10px 12px;border-radius:14px;background:#f7eedc}
+.client-route li{position:relative;color:#826756;font-size:14px;min-height:31px}
+.client-route li small{margin-left:auto;font-size:12px;text-align:right}
+.client-route i{border:1.5px solid;border-radius:50%;width:21px;height:21px;flex-shrink:0;text-align:center;font-size:13px;font-style:normal;background:#fff9ed}
+.client-route .done{color:#0a765d}
+.client-route .done i{color:white;background:#118863}
+.client-route .current{color:#472e2b}
+.client-route .current i{background:var(--gold)}
+.career-card,.staff-event{margin-top:12px}
+.career-card .track{height:12px;margin-bottom:8px}
+.rank-road{grid-template-columns:repeat(4,1fr);margin:12px 0 7px;font-size:12px;text-align:center;gap:3px}
+.rank-road span{border-radius:8px;padding:5px 0;background:#f9fff9;color:#736456;font-weight:900}
+.rank-road .earned{background:#ffdd7a;color:var(--ink)}
+.raise-offer{border-top:2px dashed #b6d6bc;margin-top:10px;padding-top:10px}
+.staff-event{border-color:#e9c290;background:#fff1cf}
+.staff-event .secondary{font-size:14px;min-height:40px;margin:7px 0 0}
+@media(max-width:540px){
+ #company-inbox{gap:5px}
+ #company-inbox button{font-size:13px;padding:7px;gap:5px}
+ #company-inbox button small{font-size:11px}
+ #company-inbox strong{font-size:12px}
+ #company-inbox .pixel{width:26px;height:26px}
+ #dialog[data-page=clients],#dialog[data-page=member]{padding:13px}
+ .client-tabs button{flex-direction:column;font-size:13px;text-align:center;gap:2px;padding:5px 1px}
+ .client-tabs small{font-size:11px}
+ .client-chat{padding:8px}
+ .story-brand{font-size:16px}
+ .story-brand small{max-width:46%}
+ .ask-choices button{padding:9px 8px;font-size:14px}
+ .ask-choices small,.career-card small{font-size:12px}
+ .rank-road{font-size:11px}
+ .client-route{padding:7px 9px}
+ .client-route li{font-size:13px;gap:5px}
+ .quote-head{flex-wrap:wrap}
+ .candidate-hero strong{font-size:23px}
+}
+@media(max-width:385px){
+ #company-inbox strong{display:none}
+ .ask-choices button{flex-direction:column;align-items:start}
+ .rank-road{grid-template-columns:.8fr .8fr 1.25fr 1fr}
+}

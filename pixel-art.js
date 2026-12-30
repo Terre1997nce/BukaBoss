@@ -373,7 +373,7 @@ const Kampung = (() => {
     }
     const n=id%7,outfit=opts.outfit,hat=outfit==='melayu'?'songkok':opts.hat;
     const walking=opts.walk, seated=['type','slack','doze','stress','lunch','cheer','fake','game','ride'].includes(act)&&!walking;
-    const suit=fabrics[outfit]||opts.suit||shirts[n],skinTone=skin[n],shadow=shade(suit,-.27);
+    const suit=fabrics[outfit]||[null,'#18887e','#624b9a','#304470'][opts.rank]||opts.suit||shirts[n],skinTone=skin[n],shadow=shade(suit,-.27);
     const ph=sin(t*(act==='rush'?22:14)+id),bob=walking?round(Math.abs(ph)*2):round(sin(t*3+id)*.55);
     const raise=act==='cheer'?round(Math.abs(sin(t*10))*5):0;
     c.save();c.translate(round(x),round(y));c.scale(dir,1);
@@ -397,6 +397,11 @@ const Kampung = (() => {
     if(opts.lead){
       rect(-5,-17,9,4,'#ffcf31');rect(-3,-17,7,2,'#fcffec');
       rect(0,-17,3,8,'#006b74');rect(1,-16,1,5,'#29e3c4');rect(-5,-10,10,2,'#006578');
+    }
+    if(opts.rank){
+      if(!outfit){rect(-3,-17,5,2,paper);rect(-1,-16,2,6,opts.rank===3?'#ffd55a':'#ed7b4d')}
+      box(2,-16,4,5,['','#88ebca','#dedfff','#ffd34d'][opts.rank]);
+      rect(3,-15,2,1,paper);
     }
     if(opts.bag)box(-10,-16,6,10,'#bb623c');
     const lift=work?round(sin(t*(act==='fake'?37:23))*1.5):0;
@@ -602,12 +607,12 @@ const Kampung = (() => {
     for(const i of [0,2.55])block(u+i,v+.1,.3,1,7,10,color);
     const [x,y]=P(u+.65,v+.6,16);box(x-5,y-4,11,9,'#ffb857');rect(x-3,y-2,7,4,'#fff2af');
   }
-  function station(u,v,r,screen,t,id){
+  function station(u,v,r,screen,t,id,rank=0){
     const [x,y]=P(u,v);
     const d=u+.63,b=v-1.19;
     flat(d-.15,b,1.68,2.48,0,'#34203040');
     for(const i of [0,1.12])for(const j of [0,2.06])block(d+i,b+j,.14,.16,0,12,'#875340');
-    block(d,b,1.32,2.36,12,3,r.table);
+    block(d,b,1.32,2.36,12,3,[r.table,'#ffc27b','#da9170','#ae6353'][rank]);
     const [mx,my]=P(d+.78,v,15);
     flat(d+.43,v-.37,.52,.73,15,'#536181',ink);
     rect(mx-2,my-7,4,8,ink);rect(mx-1,my-7,2,7,'#8e93a5');
@@ -621,9 +626,15 @@ const Kampung = (() => {
     }
     rect(mx,my-5,2,1,screen?'#62ffd3':'#ffb63b');
     flat(d-.1,v-.44,.29,.89,15.1,'#ffeab5','#4d3444');
-    if(id%3===1)cup(mx+13,my-4);
+    if(rank===3){
+      box(mx+9,my-6,9,4,'#583b4a');box(mx+12,my-11,3,6,'#f4ae37');
+      box(mx+8,my-17,11,7,'#f6b533');box(mx+10,my-18,7,10,'#ffda50');rect(mx+11,my-16,2,5,paper);
+    }else if(id%3===1)cup(mx+13,my-4);
     else{box(mx+10,my-10,6,7,id%2?'#5bd5a4':'#fc8469');rect(mx+11,my-15,1,5,ink);rect(mx+13,my-13,2,3,'#3c6ab0')}
-    if(id%2===0){rect(mx-12,my+2,7,3,'#f6edce');rect(mx-11,my+3,5,1,'#ab9e92')}
+    if(rank){
+      box(mx-12,my-1,11,6,'#423650');
+      for(let n=0;n<rank;n++)rect(mx-11+n*3,my,2,3,'#ffde67');
+    }else if(id%2===0){rect(mx-12,my+2,7,3,'#f6edce');rect(mx-11,my+3,5,1,'#ab9e92')}
   }
   function chair(u,v,r){
     const [x,y]=P(u,v);
