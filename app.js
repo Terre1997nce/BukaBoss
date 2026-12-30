@@ -9,7 +9,7 @@
   let paused = review, major = false, bold = false, selected = 0;
   let recruiting = 'admin', candidate, member;
   let section = 'overview', chosenPerk, inviteIndex;
-  let state = G.fresh(), sound = true, music = true, reduced = false, tab = 'projects';
+  let state = G.fresh(), sound = true, music = true, clicks = true, reduced = false, tab = 'projects';
   let lastTime = Date.now(), lastSaved = 0, logTop, paneKey, panelKey;
   let modal = '', audio, toastId, pressId;
   let hidden = document.hidden;
@@ -31,7 +31,9 @@
   }
   $('life-zoom').onclick=()=>expandScene(!document.body.classList.contains('watching'));
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&document.body.classList.contains('watching'))expandScene(false);
+    if(e.key==='Escape'&&document.body.classList.contains('watching')){
+      effect('tap');expandScene(false);
+    }
   });
   const paths = {
     up: 'M3 17 10 10l4 4 7-8m-6 0h6v6',
@@ -97,24 +99,71 @@
     engaged=true;
     if (!soundtrack || soundtrack.paused) syncMusic();
   }
-  document.addEventListener('click',engage,true);
+  // Use the control's activation event, so a tap, keyboard press or label
+  // activation each plays once. Scrolling past a control stays silent.
+  document.addEventListener('click',e=>{
+    engage(e);
+    const control=e.target.closest('button,summary,#scene,input:not([type="range"])');
+    if(!control||control.matches(':disabled,#sound,[data-action="sound"],[data-action="clicks"]'))return;
+    // Work also has a Space shortcut and plays its own stronger key press.
+    if(control.id==='work'||(control.id==='scene'&&state.phase==='employee'))return;
+    effect('tap');
+  },true);
+  document.addEventListener('change',e=>{
+    if(e.target.matches('select,input[type="range"]'))effect('tap');
+  },true);
   document.addEventListener('keydown',engage,true);
-  // Short synthesized interface effects.
+
+  // One short keycap sample per audio context. A crisp contact, a hollow pop
+  // and a softer rebound keep it tactile even on small phone speakers.
+  let keycap,pressIndex=0,lastWork=-Infinity;
+  function makeKeycap(ctx){
+    const rate=ctx.sampleRate;
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*.072),rate);
+    const samples=buffer.getChannelData(0);
+    let seed=23,previous=0;
+    for(let i=0;i<samples.length;i++){
+      const t=i/rate,after=Math.max(0,t-.012);
+      // Keep sound variation independent of the game's project rolls.
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      const noise=seed/2147483648-1;
+      const contact=(noise+previous)*.1*Math.exp(-t/.0034);
+      previous=noise;
+      const pop=.205*Math.sin(2*Math.PI*(312*t+1.95*(1-Math.exp(-t/.004))))*Math.exp(-t/.011);
+      const tick=.093*Math.sin(2*Math.PI*1620*t)*Math.exp(-t/.0038);
+      const rebound=(.069*Math.sin(2*Math.PI*980*after)+.04*noise)*Math.exp(-after/.005)*Math.min(1,after/.0006);
+      samples[i]=(contact+pop+tick+rebound)*Math.min(1,t/.00065,(.072-t)/.004);
+    }
+    return buffer;
+  }
+  function playKey(work){
+    const source=audio.createBufferSource(),gain=audio.createGain(),now=audio.currentTime;
+    keycap??=makeKeycap(audio);
+    source.buffer=keycap;
+    const variation=[1,1.045,.963,1.023][pressIndex++%4];
+    const rapid=work&&now-lastWork<.14;
+    source.playbackRate.value=(work?1:1.23)*variation;
+    gain.gain.value=work ? (rapid ? .76 : 1) : .72;
+    if(work)lastWork=now;
+    source.connect(gain).connect(audio.destination);
+    source.start();
+  }
   function effect(type) {
-    if (!sound || document.hidden) return;
+    const press=type==='tap'||type==='work';
+    if (!sound || document.hidden || (press&&!clicks)) return;
     try {
       if (!audio) {
-        if (!navigator.userActivation?.hasBeenActive) return;
-        audio = new AudioContext();
+        if (!engaged && !navigator.userActivation?.hasBeenActive) return;
+        audio = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
       }
-      if (audio.state === 'suspended') audio.resume().catch(() => {});
+      if (audio.state === 'suspended'||audio.state==='interrupted') audio.resume().catch(() => {});
+      if (press) return playKey(type==='work');
       const osc = audio.createOscillator(), gain = audio.createGain();
       const now = audio.currentTime;
       const [from, to, len] = {
-        click: [460, 230, .055], buy: [590, 1050, .12],
-        loss: [210, 70, .26], win: [710, 1560, .21], tap: [320, 420, .05]
+        buy: [590, 1050, .12], loss: [210, 70, .26], win: [710, 1560, .21]
       }[type];
-      osc.type = type === 'click' ? 'triangle' : 'square';
+      osc.type = 'square';
       osc.frequency.setValueAtTime(from, now);
       osc.frequency.exponentialRampToValueAtTime(to, now + len);
       gain.gain.setValueAtTime(.035, now);
@@ -132,7 +181,7 @@
   function save() {
     if (review) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify({ state, sound, music, reduced, lastTime }));
+      localStorage.setItem(KEY, JSON.stringify({ state, sound, music, clicks, reduced, lastTime }));
       lastSaved = Date.now();
       setText('save-status', 'Autosave on');
     } catch {
@@ -156,7 +205,7 @@
       const before = s.cash, projects = s.active.length, results=s.won+s.lost, hires=s.accounts?.hrHires;
       G.advance(s, away, true);
       state = s;
-      sound = saved.sound!==false; music=saved.music!==false; reduced = !!saved.reduced;
+      sound = saved.sound!==false; music=saved.music!==false; clicks=saved.clicks!==false; reduced = !!saved.reduced;
       if (away > 5 && !forced() && (projects || s.cash > before || s.won+s.lost>results || s.accounts?.hrHires>hires)) {
         notify(company() ? (s.log[0]?.message.startsWith('While away') ? s.log[0].message : 'Welcome back! Check the activity log.') :
           'You earned ' + cash(s.cash - before) + ' while away.');
@@ -1159,7 +1208,8 @@
     if (modal || state.phase !== 'employee') return;
     const amount = G.work(state);
     life.work();
-    effect(forced() ? 'loss' : 'click');
+    effect('work');
+    if(forced())effect('loss');
     reward('+' + cash(amount));
     coinDrop(1);
     clearTimeout(pressId);
@@ -1253,6 +1303,7 @@
       settings: ['pc', 'Settings', `
         <div class="setting">All sound<button class="secondary" data-action="sound" aria-pressed="${sound}">${sound ? 'On' : 'Off'}</button></div>
         <div class="setting">Music · Kopi Break<button class="secondary" data-action="music" aria-pressed="${music}">${music ? sound?'On':'Muted' : 'Off'}</button></div>
+        <div class="setting">Button clicks<button class="secondary" data-action="clicks" aria-label="Button clicks" aria-pressed="${clicks}">${clicks ? sound?'On':'Muted' : 'Off'}</button></div>
         <div class="setting">Reduce motion<button class="secondary" data-action="motion" aria-pressed="${reduced}">${reduced ? 'On' : 'Off'}</button></div>
         <div class="setting">${btn('legacy','Prestige','link')}<strong>+${bonus()}%</strong></div>
         <div class="setting">Bankruptcies<strong>${state.failures}</strong></div>
@@ -1303,9 +1354,10 @@
       section = id === 'legacy' ? 'overview' : id;
       return show('legacy');
     }
-    if (id === 'sound' || id === 'music' || id === 'motion') {
+    if (id === 'sound' || id === 'music' || id === 'clicks' || id === 'motion') {
       if (id === 'sound') sound = !sound;
       else if (id==='music') music=!music;
+      else if (id==='clicks') clicks=!clicks;
       else reduced = !reduced;
       engaged=true;
       syncMusic();
@@ -1313,7 +1365,8 @@
         $('scene-action').replaceChildren();
         document.querySelectorAll('.deposit').forEach(el=>el.remove());
       }
-      preferences(); effect('tap'); save();
+      if (id==='sound'||id==='clicks') effect('tap');
+      preferences(); save();
       if (modal === 'settings') show('settings');
       return;
     }
@@ -1333,7 +1386,6 @@
         const prefs=id==='pauseHr'?{...state.hr,enabled:false}:readHr();
         if (!G.configureHr(state,prefs)) return;
         if (prefs.enabled && paused) pauseSample(false);
-        effect('tap');
         notify(prefs.enabled?'HR hiring on · '+cash(prefs.budget)+'/mo budget':'HR hiring paused');
         break;
       }
@@ -1349,7 +1401,7 @@
         const prefs=id==='pauseCfo'?{...state.cfo,enabled:false}:readCfo();
         if (!G.configureCfo(state,prefs)) return;
         const paid=G.round(state.accounts.cfoPaid-before);
-        effect(paid?'buy':'tap');
+        if(paid)effect('buy');
         notify(paid?'CFO repaid '+cash(paid)+' · Auto-pay on':prefs.enabled?'CFO auto-pay on':'CFO auto-pay paused');
         break;
       }
@@ -1363,7 +1415,6 @@
         const prefs=id==='saveAuto'? readPolicy():{...state.auto,enabled:false};
         if (!G.configureManager(state,prefs)) return;
         if (prefs.enabled && paused) pauseSample(false);
-        effect('tap');
         notify(prefs.enabled ? 'Auto projects on · '+cash(G.managerBudget(state).reserve)+' reserved.' : 'Auto projects off. Signed work will finish.');
         break;
       }
@@ -1399,7 +1450,7 @@
         effect('buy'); notify(candidate.name + ' joined as ' + roleById(recruiting).name + '!'); break;
       case 'release':
         if (!G.release(state, member.uid)) return;
-        effect('tap'); break;
+        break;
       case 'inHouseInfo': return show('info');
       case 'backToPlan': return show('plan');
       case 'outsource':
@@ -1490,10 +1541,10 @@
       return;
     }
     if (d.info !== undefined) { selected = Number(d.info); return show('info'); }
-    if (d.bid) { bold=d.bid==='bold'; effect('tap'); render(); }
-    if (d.category) { major = d.category === 'major'; effect('tap'); render(); }
+    if (d.bid) { bold=d.bid==='bold'; render(); }
+    if (d.category) { major = d.category === 'major'; render(); }
     if (d.tab) {
-      tab = d.tab; effect('tap'); render();
+      tab = d.tab; render();
       if (b.closest('#office-line') && innerWidth <= 900) $('business').scrollIntoView();
     }
     if (d.buy !== undefined || d.job !== undefined) {
@@ -1518,15 +1569,19 @@
   });
   document.addEventListener('keydown', e => {
     if (modal || e.code !== 'Space' || state.phase !== 'employee' || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.target.closest('button:not(#work)') && e.target.matches(':focus-visible')) return;
+    if (e.target.closest('input,select,summary') || (e.target.closest('button:not(#work)') && e.target.matches(':focus-visible'))) return;
     e.preventDefault();
     if (!e.repeat) work();
   });
-  dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  function dismiss(){
+    if(forced())return;
+    effect('tap');close();
+  }
+  dialog.addEventListener('cancel', e => { e.preventDefault(); dismiss(); });
   dialog.addEventListener('click', e => {
     if (e.target === dialog) {
       const r = dialog.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dismiss();
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -1620,7 +1675,7 @@
   if (review) {
     try {
       const saved=JSON.parse(localStorage.getItem(KEY));
-      sound=saved?.sound!==false; music=saved?.music!==false; reduced=!!saved?.reduced;
+      sound=saved?.sound!==false; music=saved?.music!==false; clicks=saved?.clicks!==false; reduced=!!saved?.reduced;
     } catch { /* Preview works without storage. */ }
     document.body.classList.add('review');
     $('preview').hidden = true;

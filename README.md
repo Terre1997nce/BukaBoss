@@ -8,7 +8,7 @@ In BukaBoss, a Malaysian idle business game, your first contract could be a menu
 
 [![Kopi rides through the shoplot during a viral campaign](assets/bukaboss-preview.jpg)](https://terre1997nce.github.io/BukaBoss/)
 
-[Download a 31-second gameplay video, screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-5/BukaBoss-Share.zip)
+[Download a 31-second gameplay video, screenshots and a short pitch](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-6/BukaBoss-Share.zip)
 
 ## A day in Kuala Lumpur
 
@@ -28,7 +28,7 @@ Each day takes nine real minutes. Breaks, weather and night shifts leave the usu
 - Hire a manager to run projects, an HR manager to recruit staff, a CFO to manage loans and a CEO to improve bids and referrals.
 - Earn six automatic milestone bonuses and watch for business events after three project results. New prices apply for the next two signings.
 - Sell for prestige and choose one focus for the next company. Cut losses, speed up projects or earn more on Bold wins.
-- Hear Kopi Break after the first interaction. The speaker mutes everything. Settings lets you turn off just the music or reduce motion.
+- Try the Work button or Space for a deeper click that softens when you tap quickly. Settings lets you toggle Button clicks and Music separately. The speaker mutes everything.
 
 ## Try a sample company
 
@@ -40,6 +40,6 @@ Explore [HR hiring](https://terre1997nce.github.io/BukaBoss/#review-hr), [execut
 
 The game saves in the current browser profile on this device. Use the same browser and address to continue. Up to eight hours of progress can accrue while away.
 
-For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-5/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
+For offline play, download [BukaBoss.zip](https://github.com/Terre1997nce/BukaBoss/releases/download/playtest-6/BukaBoss.zip), extract it and open **BukaBoss.html**. Offline and web games use separate saves.
 
 The salary deductions and borrowing rates are simplified game mechanics. The game includes the Fredoka and Nunito fonts. Their licenses are in [assets/fonts](assets/fonts).
